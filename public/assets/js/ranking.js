@@ -1,7 +1,7 @@
 (function () {
   var $ = TM.$, esc = TM.esc;
   var st = { period: 'week', kind: 'points' };
-  var DESC = { points: '마음 날씨, 호흡, 글, 댓글, 클래스 참석으로 모은 마음씨 순위예요.', todak: '다른 사람의 글에 토닥을 가장 많이 건넨 사람들이에요.', checkin: '마음 날씨를 가장 많이 남긴 사람들이에요.', story: '글과 댓글로 이야기를 가장 많이 나눈 사람들이에요.' };
+  var DESC = { points: '명상, 마음 날씨, 편지, 글, 댓글, 클래스 참석으로 모은 마음씨 순위예요.', todak: '다른 사람의 글에 토닥을 가장 많이 건넨 사람들이에요.', checkin: '마음 날씨를 가장 많이 남긴 사람들이에요.', meditate: '명상을 끝까지 가장 많이 들은 사람들이에요.', story: '이름을 걸고 글과 댓글로 이야기를 가장 많이 나눈 사람들이에요. 익명 글은 세지 않아요.' };
   function seg(id, key, attr) { TM.$$('#' + id + ' button').forEach(function (b) { b.onclick = function () { TM.$$('#' + id + ' button').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); st[key] = b.dataset[attr]; load(); }; }); }
   seg('period', 'period', 'p'); seg('kind', 'kind', 'k');
   function load() {

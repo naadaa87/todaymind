@@ -1,6 +1,6 @@
 (function () {
   var $ = TM.$, esc = TM.esc;
-  var KIND = { oneday: '원데이 클래스', program: '4주 프로그램', open: '오픈 나이트', meetup: '모임', online: '온라인', retreat: '리트릿' };
+  var KIND = { duo: '둘이 함께', oneday: '원데이 클래스', program: '4주 프로그램', open: '오픈 나이트', meetup: '모임', online: '온라인', retreat: '리트릿' };
   var CAT = { sound: '소리', breath: '호흡·몸', writing: '글쓰기', tea: '차', walk: '걷기·자연', talk: '대화' };
   var qs = new URLSearchParams(location.search);
   var id = qs.get('id'), pick = qs.get('s');
@@ -30,11 +30,11 @@
       '<aside class="sticky"><div class="card pad-l">' +
       (c.status === 'soon'
         ? '<h3>오픈 준비 중이에요</h3><p class="muted" style="margin:8px 0 18px">일정이 정해지면 알림을 신청한 분께 먼저 알려 드려요.</p><button class="btn block" id="notify" data-track="class:notify">오픈 알림 받기</button>'
-        : '<div class="row" style="justify-content:space-between"><span class="price ' + (c.price ? '' : 'free') + '" style="font-size:24px">' + TM.won(c.price) + '</span><span class="tag">' + (ss.length ? ss.length + '개 회차' : '일정 준비 중') + '</span></div>' +
+        : '<div class="row" style="justify-content:space-between"><span class="price ' + (c.price ? '' : 'free') + '" style="font-size:24px">' + TM.priceOf(c) + '</span><span class="tag">' + (ss.length ? ss.length + '개 회차' : '일정 준비 중') + '</span></div>' +
           (mineFuture.length ? '<div class="notice-box ok" style="margin-top:14px">🎟️ ' + mineFuture.map(function (m) { return TM.when(m.starts_at) + ' ' + (m.status === 'confirmed' ? '확정' : '신청 완료'); }).join(', ') + '</div>' : '') +
           '<p style="font-weight:700;margin-top:18px">회차 고르기</p><div class="slots">' + (ss.length ? ss.map(function (s) {
             var mine = data.mine.some(function (m) { return m.session_id === s.id; });
-            return '<button class="slot ' + (chosen && chosen.id === s.id ? 'on' : '') + '" data-id="' + s.id + '" ' + (s.left <= 0 || mine ? 'disabled' : '') + '><b>' + TM.dateLong(s.startsAt) + '</b><small>' + (mine ? '신청함' : s.left <= 0 ? '마감' : s.left <= 3 ? '<span style="color:#D9534F;font-weight:700">' + s.left + '자리 남음</span>' : s.left + '자리 남음') + '</small></button>';
+            return '<button class="slot ' + (chosen && chosen.id === s.id ? 'on' : '') + '" data-id="' + s.id + '" ' + (s.left <= 0 || mine ? 'disabled' : '') + '><b>' + TM.dateLong(s.startsAt) + '</b><small>' + (mine ? '신청함' : s.left <= 0 ? '마감' : (function (u) { return s.left <= 3 ? '<span style="color:#E5484D;font-weight:700">' + s.left + u + ' 남음</span>' : s.left + u + ' 남음'; })(c.unit === 'team' ? '팀' : '자리')) + '</small></button>';
           }).join('') : '<p class="muted">다음 일정을 준비하고 있어요.</p>') + '</div>' +
           '<button class="btn block" id="book" ' + (chosen ? '' : 'disabled') + ' data-track="class:book-open">' + (chosen ? TM.when(chosen.startsAt) + ' 예약 신청' : '회차를 골라 주세요') + '</button>' +
           '<p class="muted" style="font-size:12.5px;margin-top:10px">신청 후 운영팀이 확인하고 확정 안내와 결제 방법을 보내 드려요. 예약 신청만 해도 마음씨 30을 드려요.</p>') +
@@ -53,7 +53,9 @@
       var m = TM.modal('<h2>예약 신청</h2><p class="muted" style="margin-bottom:18px">' + esc(c.title) + ' · ' + TM.dateLong(chosen.startsAt) + '</p>' +
         '<form id="bf"><div class="row2"><div class="field"><label for="b-name">이름</label><input class="inp" id="b-name" required maxlength="30" autocomplete="name"></div>' +
         '<div class="field"><label for="b-phone">연락처</label><input class="inp" id="b-phone" required inputmode="tel" placeholder="010-0000-0000" autocomplete="tel"></div></div>' +
-        '<div class="field"><label for="b-people">인원</label><select class="inp" id="b-people">' + [1, 2, 3, 4].filter(function (n) { return n <= chosen.left; }).map(function (n) { return '<option value="' + n + '">' + n + '명' + (c.price ? ' · ' + TM.won(c.price * n) : '') + '</option>'; }).join('') + '</select></div>' +
+        (c.unit === 'team'
+          ? '<div class="field"><label for="b-people">팀 수 <small class="muted">(' + (c.team_size || 2) + '인 1팀)</small></label><select class="inp" id="b-people">' + [1, 2].filter(function (n) { return n <= chosen.left; }).map(function (n) { return '<option value="' + n + '">' + n + '팀 (' + n * (c.team_size || 2) + '명)' + (c.price ? ' · ' + TM.won(c.price * n) : '') + '</option>'; }).join('') + '</select><span class="hint">함께 오는 분 이름은 요청 사항에 적어 주세요.</span></div>'
+          : '<div class="field"><label for="b-people">인원</label><select class="inp" id="b-people">' + [1, 2, 3, 4].filter(function (n) { return n <= chosen.left; }).map(function (n) { return '<option value="' + n + '">' + n + '명' + (c.price ? ' · ' + TM.won(c.price * n) : '') + '</option>'; }).join('') + '</select></div>') +
         '<div class="field"><label for="b-memo">요청 사항 <small class="muted">(선택)</small></label><textarea class="inp" id="b-memo" maxlength="300" style="min-height:80px" placeholder="허리가 불편해요, 친구와 같이 가요 같은 내용을 적어 주세요"></textarea></div>' +
         '<label class="check"><input type="checkbox" id="b-agree" required> <span>예약 확인 연락을 위해 이름과 연락처를 수집·이용하는 데 동의해요. (클래스 종료 후 1년 보관, <a href="/privacy/" target="_blank">개인정보처리방침</a>)</span></label>' +
         '<button class="btn block" style="margin-top:14px" type="submit">신청하기</button><p class="muted" style="font-size:12.5px;margin-top:8px">확정 전까지는 결제되지 않아요.</p></form>');

@@ -50,12 +50,22 @@ export const RULES = {
   ch_done: { pt: 0, perRef: true, label: '챌린지 완주' },
   invite: { pt: 100, perRef: true, label: '친구 초대' },
   invited: { pt: 50, once: true, label: '초대받아 가입' },
+  meditate: { pt: 10, daily: 3, label: '명상 완료' },
+  diary: { pt: 10, daily: 1, label: '명상 일기' },
+  letter: { pt: 10, daily: 3, label: '마음 편지 보내기' },
+  letter_read: { pt: 5, perRef: true, label: '내 편지가 읽혔어요' },
+  postit: { pt: 5, daily: 2, label: '응원 포스트잇' },
+  capsule_dup: { pt: 3, daily: 3, label: '겹친 캡슐 바꾸기' },
+  pair_make: { pt: 20, daily: 1, label: '우리 사이 테스트 보내기' },
+  pair_join: { pt: 20, daily: 1, label: '우리 사이 테스트 답하기' },
+  pair_done: { pt: 30, perRef: true, label: '우리 사이 결과 도착' },
+  art: { pt: 10, daily: 1, label: '마음 무늬 전시' },
   admin: { pt: 0, label: '운영자 지급' },
 };
 
 export const MISSIONS = [
   { id: 'checkin', title: '마음 날씨 남기기', link: '/rest/#checkin', icon: '🌤️' },
-  { id: 'breath', title: '호흡 한 번 하기', link: '/rest/#breath', icon: '🫧' },
+  { id: 'rest', title: '명상이나 호흡 한 번', link: '/meditate/', icon: '🧘', actions: ['breath', 'meditate'] },
   { id: 'todak_give', title: '누군가에게 토닥 건네기', link: '/community/', icon: '🤲' },
 ];
 
@@ -86,6 +96,17 @@ export const BADGES = [
   { id: 'inviter_3', group: '특별', icon: '💌', name: '초대장 배달부', desc: '친구 3명을 초대했어요', stat: 'invites', min: 3 },
   { id: 'level_5', group: '특별', icon: '🌼', name: '꽃이 피었어요', desc: '꽃 등급이 되었어요', stat: 'level', min: 5 },
   { id: 'level_7', group: '특별', icon: '🌲', name: '숲이 되었어요', desc: '가장 높은 숲 등급이 되었어요', stat: 'level', min: 7 },
+  { id: 'first_meditate', group: '명상', icon: '🧘', name: '첫 명상', desc: '가이드 명상을 처음 끝까지 들었어요', stat: 'meditates', min: 1 },
+  { id: 'meditate_10', group: '명상', icon: '🪷', name: '고요한 열 번', desc: '명상을 10번 마쳤어요', stat: 'meditates', min: 10 },
+  { id: 'meditate_60', group: '명상', icon: '⏳', name: '한 시간의 고요', desc: '명상한 시간이 모두 60분을 넘었어요', stat: 'med_minutes', min: 60 },
+  { id: 'meditate_night', group: '명상', icon: '🌌', name: '밤의 명상가', desc: '밤 11시 이후에 명상을 마쳤어요', stat: 'night_meditates', min: 1 },
+  { id: 'first_letter', group: '전시관', icon: '💌', name: '마음 우체부', desc: '마음 편지를 처음 보냈어요', stat: 'letters', min: 1 },
+  { id: 'letter_10', group: '전시관', icon: '📮', name: '편지 부자', desc: '마음 편지를 10통 보냈어요', stat: 'letters', min: 10 },
+  { id: 'first_postit', group: '전시관', icon: '🟨', name: '응원 한 장', desc: '응원의 벽에 포스트잇을 붙였어요', stat: 'postits', min: 1 },
+  { id: 'capsule_12', group: '전시관', icon: '🫙', name: '캡슐 수집가', desc: '마음 캡슐을 12종 모았어요', stat: 'capsule_kinds', min: 12 },
+  { id: 'capsule_all', group: '전시관', icon: '🌈', name: '캡슐 도감 완성', desc: '마음 캡슐 36종을 모두 모았어요', stat: 'capsule_kinds', min: 36 },
+  { id: 'pair_1', group: '전시관', icon: '👫', name: '우리 사이', desc: '우리 사이 테스트 결과를 처음 받았어요', stat: 'pairs_done', min: 1 },
+  { id: 'first_art', group: '전시관', icon: '🖼️', name: '첫 전시', desc: '마음 무늬를 갤러리에 처음 걸었어요', stat: 'arts', min: 1 },
 ];
 
 export async function notify(db, userId, kind, text, link = null) {
@@ -145,6 +166,12 @@ async function stats(db, userId) {
     q("SELECT COUNT(*) AS v, SUM(status = 'attended') AS a FROM bookings WHERE user_id = ? AND status != 'cancelled'"),
     q('SELECT COUNT(*) AS v FROM challenge_joins WHERE user_id = ? AND completed_at IS NOT NULL'),
     q("SELECT COUNT(*) AS v FROM users WHERE referred_by = ? AND status = 'active'"),
+    q("SELECT COUNT(*) AS v, COALESCE(SUM(CAST(substr(value, instr(value,'|')+1) AS INTEGER)),0) AS s, SUM(hour >= 23 OR hour < 3) AS n FROM activities WHERE user_id = ? AND type = 'meditate'"),
+    q('SELECT COUNT(*) AS v FROM letters WHERE user_id = ?'),
+    q('SELECT COUNT(*) AS v FROM postits WHERE user_id = ?'),
+    q('SELECT COUNT(*) AS v FROM capsules WHERE user_id = ?'),
+    db.prepare('SELECT COUNT(*) AS v FROM pairs WHERE (user_id = ? OR b_user_id = ?) AND done_at IS NOT NULL').bind(userId, userId),
+    q('SELECT COUNT(*) AS v FROM arts WHERE user_id = ?'),
   ]);
   const f = (i, k = 'v') => (r[i].results[0] && r[i].results[0][k]) || 0;
   const u = r[1].results[0] || {};
@@ -154,6 +181,7 @@ async function stats(db, userId) {
     checkins: f(0), best_streak: u.v || 0, level: u.lv || 1, breaths: f(2), dawn_breaths: f(3), night_sounds: f(4), cards: f(5), tests: f(6),
     posts: f(7), todak_received: f(7, 't'), max_post_todak: f(7, 'm'), reviews: f(7, 'rv'), comments: f(8), todak_given: f(9),
     bookings: f(10), attended: f(10, 'a'), ch_done: f(11), invites: f(12), early,
+    meditates: f(13), med_minutes: Math.floor(f(13, 's') / 60), night_meditates: f(13, 'n'), letters: f(14), postits: f(15), capsule_kinds: f(16), pairs_done: f(17), arts: f(18),
   };
 }
 
@@ -185,9 +213,9 @@ export async function rewardOf(db, userId, awards) {
 
 export async function missionStatus(db, userId) {
   const { day } = kst();
-  const rows = (await db.prepare("SELECT action, COUNT(*) AS n FROM points_ledger WHERE user_id = ? AND day = ? AND action IN ('checkin','breath','todak_give','mission') GROUP BY action").bind(userId, day).all()).results;
+  const rows = (await db.prepare("SELECT action, COUNT(*) AS n FROM points_ledger WHERE user_id = ? AND day = ? AND action IN ('checkin','breath','meditate','todak_give','mission') GROUP BY action").bind(userId, day).all()).results;
   const done = Object.fromEntries(rows.map((r) => [r.action, r.n]));
-  return { missions: MISSIONS.map((m) => ({ ...m, done: !!done[m.id] })), bonus: !!done.mission };
+  return { missions: MISSIONS.map(({ actions, ...m }) => ({ ...m, done: (actions || [m.id]).some((a) => done[a]) })), bonus: !!done.mission };
 }
 
 async function missionBonus(db, userId) {

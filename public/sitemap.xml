@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://todaymind.pages.dev/</loc></url>
+  <url><loc>https://todaymind.pages.dev/meditate/</loc></url>
+  <url><loc>https://todaymind.pages.dev/lounge/</loc></url>
+  <url><loc>https://todaymind.pages.dev/lounge/letter/</loc></url>
+  <url><loc>https://todaymind.pages.dev/lounge/wall/</loc></url>
+  <url><loc>https://todaymind.pages.dev/lounge/capsule/</loc></url>
+  <url><loc>https://todaymind.pages.dev/lounge/pair/</loc></url>
+  <url><loc>https://todaymind.pages.dev/lounge/gallery/</loc></url>
   <url><loc>https://todaymind.pages.dev/classes/</loc></url>
   <url><loc>https://todaymind.pages.dev/classes/view/</loc></url>
   <url><loc>https://todaymind.pages.dev/rest/</loc></url>

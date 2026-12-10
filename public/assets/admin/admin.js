@@ -3,14 +3,15 @@
   'use strict';
   var $ = TM.$, $$ = TM.$$, esc = TM.esc, num = TM.num;
   var state = { from: null, to: null, role: null };
-  var COLORS = ['#2E7D6B', '#EE8F45', '#5B8DEF', '#B07CE0', '#E0A31B', '#7FB8A6', '#D9534F', '#8A9590'];
-  var PAGE_NAME = { '/': '홈', '/classes/': '클래스 목록', '/classes/view/': '클래스 상세', '/rest/': '오늘의 쉼', '/test/': '쉼 유형 테스트', '/challenges/': '챌린지', '/community/': '커뮤니티', '/community/post/': '커뮤니티 글', '/community/write/': '글쓰기', '/ranking/': '랭킹', '/guide/': '등급·뱃지 안내', '/my/': '마이페이지', '/login/': '로그인', '/signup/': '가입', '/signup/complete/': '가입 마무리', '/about/': '소개', '/business/': '기업·단체', '/host/': '진행자·공간 지원', '/contact/': '문의', '/help/': '도움이 필요할 때', '/privacy/': '개인정보처리방침', '/terms/': '이용약관' };
+  var COLORS = ['#7464EE', '#FF7F95', '#4A9BF0', '#3FB58E', '#F0B429', '#B07CE0', '#E5484D', '#8A87A0'];
+  var PAGE_NAME = { '/': '홈', '/classes/': '클래스 목록', '/classes/view/': '클래스 상세', '/rest/': '오늘의 쉼', '/test/': '쉼 유형 테스트', '/challenges/': '챌린지', '/community/': '커뮤니티', '/community/post/': '커뮤니티 글', '/community/write/': '글쓰기', '/ranking/': '랭킹', '/guide/': '등급·뱃지 안내', '/my/': '마이페이지', '/login/': '로그인', '/signup/': '가입', '/signup/complete/': '가입 마무리', '/about/': '소개', '/business/': '기업·단체', '/host/': '진행자·공간 지원', '/contact/': '문의', '/help/': '도움이 필요할 때', '/privacy/': '개인정보처리방침', '/terms/': '이용약관',
+    '/meditate/': '명상', '/meditate/play/': '명상 듣기', '/lounge/': '마음 전시관', '/lounge/letter/': '편지 쓰기', '/lounge/letter/view/': '편지 열람', '/lounge/wall/': '응원의 벽', '/lounge/capsule/': '마음 캡슐', '/lounge/pair/': '우리 사이 테스트', '/lounge/gallery/': '마음 무늬 갤러리' };
   var CH = { direct: '직접 방문', google: '구글 검색', naver: '네이버', kakao: '카카오', instagram: '인스타그램', social: '기타 SNS', referral: '다른 사이트', search_other: '기타 검색', campaign: '캠페인', paid: '광고', email: '이메일', email_: '이메일' };
   var PROV = { email: '이메일', google: '구글', kakao: '카카오' };
   var BK = { requested: '신청', confirmed: '확정', attended: '참석', noshow: '불참', cancelled: '취소' };
   var FS = { new: '신규', contacted: '연락함', progress: '진행 중', done: '완료', hold: '보류', spam: '스팸' };
   var FK = { business: '기업·단체', host: '진행자·공간', contact: '일반 문의', waitlist: '오픈 알림' };
-  var KIND = { oneday: '원데이', program: '4주 프로그램', open: '오픈 나이트', meetup: '모임', online: '온라인', retreat: '리트릿' };
+  var KIND = { duo: '둘이 함께', oneday: '원데이', program: '4주 프로그램', open: '오픈 나이트', meetup: '모임', online: '온라인', retreat: '리트릿' };
   var CAT = { sound: '소리', breath: '호흡·몸', writing: '글쓰기', tea: '차', walk: '걷기·자연', talk: '대화' };
   var BOARD = TM.BOARDS;
   var WEATHER = TM.WEATHER;
@@ -81,7 +82,7 @@
   function heat(rows, label) {
     var m = {}, max = 1; rows.forEach(function (r) { m[r.dow + '-' + r.hour] = r.n; if (r.n > max) max = r.n; });
     var h = '<div class="heat"><span></span>' + Array.from({ length: 24 }, function (_, i) { return '<span class="lab" style="aspect-ratio:auto;justify-content:center">' + (i % 3 ? '' : i) + '</span>'; }).join('');
-    [1, 2, 3, 4, 5, 6, 0].forEach(function (d) { h += '<span class="lab">' + TM.DOW[d] + '</span>'; for (var hr = 0; hr < 24; hr++) { var v = m[d + '-' + hr] || 0; h += '<span title="' + TM.DOW[d] + ' ' + hr + '시 · ' + v + (label || '') + '" style="background:' + (v ? 'rgba(46,125,107,' + (0.12 + 0.88 * (v / max)) + ')' : '#F1F2EE') + '"></span>'; } });
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (d) { h += '<span class="lab">' + TM.DOW[d] + '</span>'; for (var hr = 0; hr < 24; hr++) { var v = m[d + '-' + hr] || 0; h += '<span title="' + TM.DOW[d] + ' ' + hr + '시 · ' + v + (label || '') + '" style="background:' + (v ? 'rgba(116,100,238,' + (0.12 + 0.88 * (v / max)) + ')' : '#F1F2EE') + '"></span>'; } });
     return h + '</div>';
   }
   function table(head, rows, opt) {
@@ -108,7 +109,7 @@
         kpi('평균 참여 시간', c.avgEngage, p.avgEngage, { fmt: secs, def: DEFS.avgEngage }) + kpi('이탈률', c.bounce, p.bounce, { unit: '%', inverse: true, fmt: String, def: DEFS.bounce }) + kpi('방문당 페이지', c.pagesPerSession, p.pagesPerSession, { fmt: String, def: DEFS.pagesPerSession }) + '</div>' +
         '<div class="cols21">' + panel('일별 추이', lineChart(d.series.days, [{ name: '방문자', data: d.series.visitors }, { name: '가입', data: d.series.signups }, { name: '예약 신청', data: d.series.bookings }, { name: '활동 회원', data: d.series.active }])) +
         panel('예약 퍼널', funnel(d.funnel), '방문자가 예약 신청까지 이어지는 흐름') + '</div>' +
-        '<div class="kpis">' + kpi('마음 날씨 기록', c.checkins, p.checkins) + kpi('호흡 완료', c.breaths, p.breaths) + kpi('커뮤니티 글', c.posts, p.posts) + kpi('댓글', c.comments, p.comments) + kpi('챌린지 완주', c.challengeDone, p.challengeDone) + kpi('문의·신청', c.forms, p.forms) + '</div>';
+        '<div class="kpis">' + kpi('마음 날씨 기록', c.checkins, p.checkins) + kpi('호흡 완료', c.breaths, p.breaths) + kpi('커뮤니티 글', c.posts, p.posts) + kpi('댓글', c.comments, p.comments) + kpi('챌린지 완주', c.challengeDone, p.challengeDone) + kpi('문의·신청', c.forms, p.forms) + kpi('명상 완료', c.meditates, p.meditates) + kpi('마음 편지', c.letters, p.letters) + kpi('우리 사이 완료', c.pairs, p.pairs) + '</div>';
     });
   };
   V.goals = function () {
@@ -217,7 +218,7 @@
     });
   };
   V.glossary = function () {
-    var items = [['방문자', DEFS.visitors], ['방문 수', DEFS.sessions], ['페이지뷰', DEFS.pageviews], ['평균 참여 시간', DEFS.avgEngage], ['이탈률', DEFS.bounce], ['신규 가입', DEFS.signups], ['가입 전환율', DEFS.signupRate], ['예약 신청', DEFS.bookings], ['예약 전환율', DEFS.bookingRate], ['좌석 판매율', '열린 회차의 전체 좌석 중 찬 좌석 비율. 60% 이상이면 회차를 늘리고, 30% 아래면 시간대나 홍보를 바꿔 보세요.'], ['클래스 참석', DEFS.attended], ['활동 회원', DEFS.activeMembers], ['DAU·WAU·MAU', '하루·7일·30일 안에 활동한 회원 수'], ['고착도', 'DAU ÷ MAU'], ['D7 리텐션', '가입 후 1~7일 안에 다시 활동한 비율'], ['답글 달린 비율', '새 글 중 댓글이 하나 이상 달린 비율'], ['채널', '처음 들어온 경로. UTM 값이 있으면 그것을 우선하고, 없으면 들어온 사이트로 판단해요.']];
+    var items = [['방문자', DEFS.visitors], ['방문 수', DEFS.sessions], ['페이지뷰', DEFS.pageviews], ['평균 참여 시간', DEFS.avgEngage], ['이탈률', DEFS.bounce], ['신규 가입', DEFS.signups], ['가입 전환율', DEFS.signupRate], ['예약 신청', DEFS.bookings], ['예약 전환율', DEFS.bookingRate], ['좌석 판매율', '열린 회차의 전체 좌석 중 찬 좌석 비율. 60% 이상이면 회차를 늘리고, 30% 아래면 시간대나 홍보를 바꿔 보세요.'], ['클래스 참석', DEFS.attended], ['활동 회원', DEFS.activeMembers], ['DAU·WAU·MAU', '하루·7일·30일 안에 활동한 회원 수'], ['고착도', 'DAU ÷ MAU'], ['D7 리텐션', '가입 후 1~7일 안에 다시 활동한 비율'], ['답글 달린 비율', '새 글 중 댓글이 하나 이상 달린 비율'], ['채널', '처음 들어온 경로. UTM 값이 있으면 그것을 우선하고, 없으면 들어온 사이트로 판단해요.'], ['명상 완주율', '재생을 시작한 명상 중 끝까지 들은 비율. 30% 아래면 명상 길이나 첫 문장을 다듬어 보세요.'], ['편지 열람률', '보낸 마음 편지 중 받는 사람이 연 비율. 받는 사람이 새 방문자가 되는 바이럴 지표예요.'], ['우리 사이 완료율', '만들어진 2인 테스트 중 상대가 끝까지 답한 비율.']];
     return Promise.resolve(panel('KPI 사전', '<dl class="gl">' + items.map(function (i) { return '<dt>' + esc(i[0]) + '</dt><dd>' + esc(i[1]) + '</dd>'; }).join('') + '</dl>', '관리자 화면의 숫자가 무엇을 뜻하는지 정리했어요.') +
       panel('수집 방식', '<p style="color:var(--ink2);font-size:14px">방문 기록은 오늘마음 서버(Cloudflare D1)에 직접 모아요. 쿠키나 IP 주소를 저장하지 않고, 브라우저마다 만든 무작위 번호로 방문자를 셉니다. Do Not Track 설정을 켠 브라우저와 \'내 방문 제외\'를 켠 브라우저는 집계하지 않아요. 관리자 화면(/admin)은 집계하지 않아요.</p>'));
   };
@@ -270,7 +271,8 @@
         '<div class="field"><label>한 줄 소개</label><input class="inp" name="summary" value="' + esc(c.summary || '') + '" maxlength="120"></div>' +
         '<div class="field"><label>자세한 설명</label><textarea class="inp" name="description">' + esc(c.description || '') + '</textarea></div>' +
         '<div class="row2">' + inp('area', '지역', c.area) + inp('place', '장소', c.place) + '</div>' +
-        '<div class="row2">' + inp('price', '참가비(원)', c.price, 'type="number" min="0"') + inp('capacity', '정원', c.capacity, 'type="number" min="1"') + '</div>' +
+        '<div class="row2">' + inp('price', '참가비(원)', c.price, 'type="number" min="0"') + inp('capacity', '정원 (팀 단위면 팀 수)', c.capacity, 'type="number" min="1"') + '</div>' +
+        '<div class="row2"><div class="field"><label>가격 단위</label>' + sel('unit', { person: '1인 기준', team: '팀 기준 (둘이 함께)' }, c.unit || 'person') + '</div>' + inp('team_size', '1팀 인원', c.team_size || 2, 'type="number" min="1" max="8"') + '</div>' +
         '<div class="row2">' + inp('duration', '소요 시간(분)', c.duration, 'type="number" min="10"') + '<div class="field"><label>카드 색</label>' + sel('color', { mint: '민트', sky: '하늘', peach: '복숭아', lilac: '라일락', sun: '햇살', sage: '세이지', rose: '장미', sand: '모래' }, c.color) + '</div></div>' +
         '<div class="row2">' + inp('leader', '진행자', c.leader) + inp('leader_intro', '진행자 소개', c.leader_intro) + '</div>' +
         inp('includes', '준비물·포함 사항', c.includes) + inp('notice', '안내 사항', c.notice) +
@@ -283,7 +285,7 @@
       $$('#dows .chip', m).forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); }; });
       m.querySelector('#cf').onsubmit = function (e) {
         e.preventDefault(); var f = this, body = {};
-        ['title', 'emoji', 'kind', 'category', 'summary', 'description', 'area', 'place', 'price', 'capacity', 'duration', 'color', 'leader', 'leader_intro', 'includes', 'notice', 'status', 'sort'].forEach(function (k) { body[k] = f.elements.namedItem(k).value; });
+        ['title', 'emoji', 'kind', 'category', 'summary', 'description', 'area', 'place', 'price', 'capacity', 'duration', 'color', 'leader', 'leader_intro', 'includes', 'notice', 'status', 'sort', 'unit', 'team_size'].forEach(function (k) { body[k] = f.elements.namedItem(k).value; });
         body.first_ok = f.elements.namedItem('first_ok').checked; body.lang = f.elements.namedItem('lang_en').checked ? 'en' : 'ko';
         var dows = $$('#dows .chip.on', m).map(function (b) { return +b.dataset.d; });
         body.recur = dows.length ? { dows: dows, time: m.querySelector('#rtime').value } : null;
@@ -339,7 +341,7 @@
       });
       return '<div class="toolbar"><select class="inp" id="pf-board"><option value="">모든 게시판</option>' + Object.keys(BOARD).map(function (k) { return '<option value="' + k + '">' + BOARD[k] + '</option>'; }).join('') + '</select><select class="inp" id="pf-status"><option value="">모든 상태</option><option value="visible">공개</option><option value="hidden">숨김</option><option value="deleted">삭제</option></select><select class="inp" id="pf-flagged"><option value="">전체</option><option value="1">확인 필요만</option></select><input class="inp" id="pf-q" placeholder="제목·내용·닉네임 검색 후 Enter" value="' + esc(f.q) + '"><button class="btn sm" id="n-new">공지 쓰기</button><span class="muted">' + num(d.total) + '개</span></div>' +
         '<div class="panel">' + table(['글', '작성자', '#토닥', '#댓글', '#신고', '상태', '관리'], d.items.map(function (p) {
-          return '<tr><td style="max-width:420px">' + (p.flagged ? '<span class="st-pill st-noshow">확인 필요</span> ' : '') + (p.pinned ? '📌 ' : '') + '<a href="/community/post/?id=' + p.id + '" target="_blank"><b>' + esc(p.title || '(한 줄)') + '</b></a><br><small class="muted">' + esc(BOARD[p.board] || '') + ' · ' + dt(p.created_at) + ' · ' + esc(p.snippet) + '</small></td><td>' + esc(p.nickname || '') + '</td><td class="n">' + p.todak_count + '</td><td class="n">' + p.comment_count + '</td><td class="n">' + (p.reports ? '<b style="color:#C9473F">' + p.reports + '</b>' : 0) + '</td><td>' + pill(p.status, { visible: '공개', hidden: '숨김', deleted: '삭제' }) + '</td><td style="white-space:nowrap">' +
+          return '<tr><td style="max-width:420px">' + (p.flagged ? '<span class="st-pill st-noshow">확인 필요</span> ' : '') + (p.anon ? '<span class="st-pill st-requested">익명</span> ' : '') + (p.pinned ? '📌 ' : '') + '<a href="/community/post/?id=' + p.id + '" target="_blank"><b>' + esc(p.title || '(한 줄)') + '</b></a><br><small class="muted">' + esc(BOARD[p.board] || '') + ' · ' + dt(p.created_at) + ' · ' + esc(p.snippet) + '</small></td><td>' + esc(p.nickname || '') + '</td><td class="n">' + p.todak_count + '</td><td class="n">' + p.comment_count + '</td><td class="n">' + (p.reports ? '<b style="color:#C9473F">' + p.reports + '</b>' : 0) + '</td><td>' + pill(p.status, { visible: '공개', hidden: '숨김', deleted: '삭제' }) + '</td><td style="white-space:nowrap">' +
             (p.status === 'visible' ? '<button class="btn xs ghost" data-pa="' + p.id + '" data-k="status" data-v="hidden">숨기기</button>' : '<button class="btn xs ghost" data-pa="' + p.id + '" data-k="status" data-v="visible">공개</button>') +
             ' <button class="btn xs ghost" data-pa="' + p.id + '" data-k="pinned" data-v="' + !p.pinned + '">' + (p.pinned ? '고정 해제' : '고정') + '</button>' + (p.flagged ? ' <button class="btn xs ghost" data-pa="' + p.id + '" data-k="flagged" data-v="false">확인 완료</button>' : '') + '</td></tr>';
         })) + '<div class="pager" id="pager"></div></div>';
@@ -351,11 +353,12 @@
         $$('[data-rp]').forEach(function (b) { b.onclick = function () { api('reports/' + b.dataset.rp, { body: { status: b.dataset.v } }).then(render); }; });
         $$('[data-cm]').forEach(function (b) { b.onclick = function () { var body = {}; body[b.dataset.k] = b.dataset.v === 'false' ? false : b.dataset.v; api('comments/' + b.dataset.cm, { body: body }).then(render); }; });
         $$('[data-fp]').forEach(function (b) { b.onclick = function () { api('posts/' + b.dataset.fp, { body: { flagged: false } }).then(render); }; });
+        $$('[data-lh]').forEach(function (b) { b.onclick = function () { api('lounge/' + b.dataset.lh, { body: { status: 'hidden' } }).then(function () { TM.toast('숨겼어요'); render(); }); }; });
       });
       return '<div class="panel" style="background:#FFF8F1;border-color:#f4c49b"><b>확인 필요 글은 \'죽고 싶다\' 같은 표현이 들어간 글이에요.</b><p class="sub" style="margin:6px 0 0">작성자에게는 109·1577-0199 안내가 이미 보였어요. 운영자는 글을 지우기보다 공감 댓글과 함께 도움 창구를 한 번 더 안내해 주세요. 급박해 보이면 112·119 신고를 검토하세요.</p></div>' +
         panel('확인 필요 글', table(['글', '작성', ''], r[2].items.map(function (p) { return '<tr><td><a href="/community/post/?id=' + p.id + '" target="_blank"><b>' + esc(p.title || '(한 줄)') + '</b></a><br><small class="muted">' + esc(p.snippet) + '</small></td><td>' + esc(p.nickname) + '<br><small class="muted">' + dt(p.created_at) + '</small></td><td><button class="btn xs ghost" data-fp="' + p.id + '">확인 완료</button></td></tr>'; }), { empty: '확인할 글이 없어요.' })) +
         panel('확인 필요 댓글', table(['댓글', '작성', ''], r[1].items.map(function (c) { return '<tr><td><a href="/community/post/?id=' + c.post_id + '" target="_blank">' + esc(c.body) + '</a><br><small class="muted">' + esc(c.post_title || '') + '</small></td><td>' + esc(c.nickname) + '<br><small class="muted">' + dt(c.created_at) + '</small></td><td><button class="btn xs ghost" data-cm="' + c.id + '" data-k="flagged" data-v="false">확인 완료</button></td></tr>'; }), { empty: '확인할 댓글이 없어요.' })) +
-        panel('신고', table(['대상', '사유', '신고자', '상태', ''], r[0].items.map(function (x) { return '<tr><td><a href="/community/post/?id=' + x.post_id + '" target="_blank">' + (x.target_type === 'post' ? '글' : '댓글') + ': ' + esc(x.target_text || '') + '</a></td><td>' + esc(x.reason) + '</td><td>' + esc(x.reporter || '') + '<br><small class="muted">' + dt(x.created_at) + '</small></td><td>' + pill(x.status, { open: '접수', resolved: '조치함', dismissed: '기각' }) + '</td><td style="white-space:nowrap">' + (x.status === 'open' ? '<button class="btn xs ghost" data-rp="' + x.id + '" data-v="resolved">조치함</button> <button class="btn xs ghost" data-rp="' + x.id + '" data-v="dismissed">기각</button>' + (x.target_type === 'comment' ? ' <button class="btn xs ghost" data-cm="' + x.target_id + '" data-k="status" data-v="hidden">댓글 숨기기</button>' : '') : '') + '</td></tr>'; }), { empty: '접수된 신고가 없어요.' }), '글 숨기기는 게시판 관리에서 할 수 있어요.');
+        panel('신고', table(['대상', '사유', '신고자', '상태', ''], r[0].items.map(function (x) { var TT = { post: '글', comment: '댓글', letter: '편지', postit: '포스트잇' }; return '<tr><td>' + (x.post_id ? '<a href="/community/post/?id=' + x.post_id + '" target="_blank">' : '<a href="#lounge">') + (TT[x.target_type] || x.target_type) + ': ' + esc(x.target_text || '') + '</a></td><td>' + esc(x.reason) + '</td><td>' + esc(x.reporter || '') + '<br><small class="muted">' + dt(x.created_at) + '</small></td><td>' + pill(x.status, { open: '접수', resolved: '조치함', dismissed: '기각' }) + '</td><td style="white-space:nowrap">' + (x.status === 'open' ? '<button class="btn xs ghost" data-rp="' + x.id + '" data-v="resolved">조치함</button> <button class="btn xs ghost" data-rp="' + x.id + '" data-v="dismissed">기각</button>' + (x.target_type === 'comment' ? ' <button class="btn xs ghost" data-cm="' + x.target_id + '" data-k="status" data-v="hidden">댓글 숨기기</button>' : '') + (x.target_type === 'letter' || x.target_type === 'postit' ? ' <button class="btn xs ghost" data-lh="' + (x.target_type === 'letter' ? 'letters' : 'postits') + '/' + x.target_id + '">숨기기</button>' : '') : '') + '</td></tr>'; }), { empty: '접수된 신고가 없어요.' }), '글 숨기기는 게시판 관리에서 할 수 있어요.');
     });
   };
   V.forms = function () {
@@ -418,15 +421,54 @@
     });
   };
 
+  /* ── 명상·전시관 ── */
+  var MEDN = {}; TM.data('meditations').then(function (md) { md.items.forEach(function (m) { MEDN[m.id] = m.emoji + ' ' + m.title; }); MEDN.timer = '⏱ 자유 명상 타이머'; });
+  V['lounge-kpi'] = function () {
+    return api('kpi/lounge?' + q()).then(function (d) {
+      var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+      var starts = {}, dones = {}; d.medStarts.forEach(function (x) { starts[x.k] = x.n; }); d.medDones.forEach(function (x) { dones[x.k] = x.n; });
+      var L = d.letters, P = d.pairs;
+      return '<div class="kpis">' + kpi('명상 완료(회원)', sum(d.series.meditates)) + kpi('명상 시작(전체)', sum(d.medStarts.map(function (x) { return x.n; }))) + kpi('명상 완주율', pct(sum(d.medDones.map(function (x) { return x.n; })), sum(d.medStarts.map(function (x) { return x.n; }))), undefined, { unit: '%', fmt: String, def: '재생을 시작한 명상 중 끝까지 들은 비율(전체 방문자 기준)' }) + kpi('명상 일기', d.diary) +
+        kpi('전시관 방문자', d.loungeVisitors) + kpi('보낸 편지', L.n) + kpi('편지 열람률', pct(L.opened, L.n), undefined, { unit: '%', fmt: String, def: '보낸 편지 중 받는 사람이 한 번이라도 연 비율. 바이럴 유입의 핵심 지표예요.' }) + kpi('편지로 온 방문자', L.viewers, undefined, { def: '편지 열람 페이지를 본 서로 다른 방문자 수' }) +
+        kpi('우리 사이 생성', P.n) + kpi('우리 사이 완료율', pct(P.done, P.n), undefined, { unit: '%', fmt: String, def: '만들어진 테스트 중 상대가 답을 마친 비율' }) + kpi('비회원이 만든 테스트', P.guest) + kpi('답한 사람 중 회원', P.bjoin) +
+        kpi('응원 포스트잇', d.postits.n, undefined, { note: d.postits.u + '명 · 하트 ' + d.postits.hearts }) + kpi('캡슐 뽑기', d.capsules.n, undefined, { note: d.capsules.u + '명 · 중복 ' + (d.capsules.dup || 0) }) + kpi('마음 무늬 전시', d.arts.n, undefined, { note: '하트 ' + d.arts.hearts }) + kpi('익명 글', d.anonPosts) + '</div>' +
+        panel('일별 추이', lineChart(d.series.days, [{ name: '명상 완료', data: d.series.meditates }, { name: '보낸 편지', data: d.series.letters }, { name: '우리 사이 생성', data: d.series.pairs }])) +
+        '<div class="cols2">' + panel('명상별 성과', table(['명상', '#시작', '#완료(회원)', '#회원 수', '#평균 들은 시간'], d.meditations.map(function (m) { return '<tr><td>' + esc(MEDN[m.k] || m.k) + '</td><td class="n">' + num(starts[m.k] || 0) + '</td><td class="n">' + num(m.n) + '</td><td class="n">' + num(m.u) + '</td><td class="n">' + secs(m.n ? m.s / m.n : 0) + '</td></tr>'; }), { empty: '아직 완료된 명상이 없어요.' }), '시작은 전체 방문자, 완료는 로그인 회원 기준이에요.') +
+        panel('전시관 방별 방문자', bars(d.rooms.map(function (x) { return { l: pname(x.k), v: x.n }; }))) + '</div>' +
+        panel('우리 사이 테스트 관계', bars(P.rels.map(function (x) { return { l: x.k, v: x.n }; })), '어떤 관계끼리 많이 하는지 보면 2인 클래스 기획에 참고가 돼요.');
+    });
+  };
+  V.lounge = function () {
+    var f = state.lf || (state.lf = { kind: 'postits', status: '' });
+    return api('lounge?' + new URLSearchParams(f)).then(function (d) {
+      setTimeout(function () {
+        $$('[data-lk]').forEach(function (b) { b.onclick = function () { f.kind = b.dataset.lk; render(); }; });
+        var sf = $('#lf-status'); sf.value = f.status; sf.onchange = function () { f.status = sf.value; render(); };
+        $$('[data-ls]').forEach(function (b) { b.onclick = function () { api('lounge/' + f.kind + '/' + b.dataset.ls, { body: { status: b.dataset.v } }).then(function () { TM.toast('바꿨어요'); render(); }).catch(TM.fail); }; });
+        var ws = $('#wall-save'); if (ws) ws.onclick = function () { api('lounge/wall', { body: { title: $('#wall-title').value, desc: $('#wall-desc').value, newTheme: $('#wall-new').checked } }).then(function () { TM.toast('응원의 벽 주제를 저장했어요'); render(); }).catch(TM.fail); };
+      });
+      var tabs = '<div class="toolbar"><div class="seg">' + [['postits', '응원 포스트잇'], ['letters', '마음 편지'], ['arts', '마음 무늬']].map(function (x) { return '<button class="' + (f.kind === x[0] ? 'on' : '') + '" data-lk="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><select class="inp" id="lf-status"><option value="">모든 상태</option><option value="visible">공개</option><option value="review">확인 필요</option><option value="hidden">숨김</option><option value="deleted">삭제</option></select></div>';
+      var act = function (it) { return it.status === 'visible' ? '<button class="btn xs ghost" data-ls="' + it.id + '" data-v="hidden">숨기기</button>' : '<button class="btn xs ghost" data-ls="' + it.id + '" data-v="visible">공개</button>'; };
+      var SP = { visible: '공개', review: '확인 필요', hidden: '숨김', deleted: '삭제' };
+      var body = '';
+      if (f.kind === 'postits') body = (d.wall ? panel('응원의 벽 주제', '<div class="row2"><div class="field"><label>제목</label><input class="inp" id="wall-title" value="' + esc(d.wall.title || '') + '" maxlength="40"></div><div class="field"><label>설명</label><input class="inp" id="wall-desc" value="' + esc(d.wall.desc || '') + '" maxlength="160"></div></div><label class="check"><input type="checkbox" id="wall-new"> 새 시즌으로 시작 (지금 붙은 포스트잇은 벽에서 내려가고 기록으로 남아요)</label><button class="btn sm" id="wall-save" style="margin-top:8px">저장</button>', '수능 응원, 연말 회고, 새해 다짐처럼 시즌마다 주제를 바꾸면 재방문이 늘어요.') : '') +
+        '<div class="panel">' + table(['포스트잇', '작성자', '#하트', '#신고', '상태', ''], d.items.map(function (x) { return '<tr><td style="max-width:420px">' + esc(x.text) + '<br><small class="muted">' + dt(x.created_at) + ' · ' + esc(x.theme || '') + '</small></td><td>' + esc(x.nickname) + (x.anon ? ' <small class="muted">(익명)</small>' : '') + '</td><td class="n">' + x.hearts + '</td><td class="n">' + (x.reports || 0) + '</td><td>' + pill(x.status, SP) + '</td><td>' + act(x) + '</td></tr>'; })) + '</div>' +
+        '<p class="muted" style="font-size:13px">\'확인 필요\'는 힘든 마음 표현이 들어갔거나 신고가 3번 이상 쌓여 자동으로 내려간 포스트잇이에요. 작성자에게는 도움 창구가 안내됐어요.</p>';
+      if (f.kind === 'letters') body = '<div class="panel">' + table(['편지', '보낸 사람', '#열람', '#신고', '상태', ''], d.items.map(function (x) { return '<tr><td style="max-width:460px"><b>' + esc(x.to_name) + '에게</b> · ' + esc(x.from_name) + '<br><small class="muted">' + esc(x.message) + '</small></td><td>' + esc(x.nickname) + '<br><small class="muted">' + dt(x.created_at) + '</small></td><td class="n">' + x.opens + '</td><td class="n">' + (x.reports ? '<b style="color:#C9473F">' + x.reports + '</b>' : 0) + '</td><td>' + pill(x.status, SP) + '</td><td>' + act(x) + '</td></tr>'; })) + '</div><p class="muted" style="font-size:13px">편지는 개인적인 내용이라 신고가 들어온 경우에만 열어 보는 것을 원칙으로 해 주세요.</p>';
+      if (f.kind === 'arts') body = '<div class="panel">' + table(['제목', '작가', '#하트', '상태', ''], d.items.map(function (x) { return '<tr><td>' + esc(x.title) + '<br><small class="muted">' + dt(x.created_at) + '</small></td><td>' + esc(x.nickname) + '</td><td class="n">' + x.hearts + '</td><td>' + pill(x.status, SP) + '</td><td>' + act(x) + '</td></tr>'; })) + '</div>';
+      return tabs + body;
+    });
+  };
+
   /* ── 메뉴·라우팅 ── */
   var MENU = [
     ['', [['dashboard', '📊', '대시보드']]],
-    ['KPI', [['goals', '🎯', '목표 달성'], ['traffic', '👥', '방문 분석'], ['pages', '📄', '페이지 조회'], ['sources', '🧭', '유입 경로'], ['members-kpi', '🌱', '회원 지표'], ['bookings-kpi', '🎟️', '예약 지표'], ['engagement', '🌤️', '참여·쉼 도구'], ['community-kpi', '💬', '커뮤니티 지표'], ['glossary', '📘', 'KPI 사전']]],
-    ['운영', [['bookings', '🗓️', '예약 관리'], ['classes', '🎐', '클래스 관리'], ['members', '🧑‍🤝‍🧑', '회원 관리'], ['posts', '📝', '게시판 관리'], ['reports', '🚩', '신고·확인 필요'], ['forms', '📮', '문의·신청'], ['challenges', '🏁', '챌린지']]],
+    ['KPI', [['goals', '🎯', '목표 달성'], ['traffic', '👥', '방문 분석'], ['pages', '📄', '페이지 조회'], ['sources', '🧭', '유입 경로'], ['members-kpi', '🌱', '회원 지표'], ['bookings-kpi', '🎟️', '예약 지표'], ['engagement', '🌤️', '참여·쉼 도구'], ['lounge-kpi', '🧘', '명상·전시관 지표'], ['community-kpi', '💬', '커뮤니티 지표'], ['glossary', '📘', 'KPI 사전']]],
+    ['운영', [['bookings', '🗓️', '예약 관리'], ['classes', '🎐', '클래스 관리'], ['members', '🧑‍🤝‍🧑', '회원 관리'], ['posts', '📝', '게시판 관리'], ['lounge', '🖼️', '전시관 관리'], ['reports', '🚩', '신고·확인 필요'], ['forms', '📮', '문의·신청'], ['challenges', '🏁', '챌린지']]],
     ['설정', [['oauth', '🔑', '로그인 연동'], ['data', '⚙️', '데이터·내 방문 제외']]],
   ];
   var TITLES = {}; MENU.forEach(function (g) { g[1].forEach(function (m) { TITLES[m[0]] = m[2]; }); });
-  var NO_RANGE = { goals: 1, glossary: 1, bookings: 1, classes: 1, members: 1, posts: 1, reports: 1, forms: 1, challenges: 1, oauth: 1, data: 1 };
+  var NO_RANGE = { goals: 1, glossary: 1, bookings: 1, classes: 1, members: 1, posts: 1, lounge: 1, reports: 1, forms: 1, challenges: 1, oauth: 1, data: 1 };
   function current() { var h = (location.hash || '#dashboard').slice(1); return V[h] ? h : 'dashboard'; }
   function render() {
     var v = current();

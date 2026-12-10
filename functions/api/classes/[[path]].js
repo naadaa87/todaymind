@@ -17,7 +17,7 @@ async function list(ctx) {
     if (v) { where.push(`c.${k} = ?`); vals.push(v); }
   }
   if (p.get('free') === '1') where.push('c.price = 0');
-  const classes = (await db.prepare(`SELECT c.id, c.kind, c.category, c.title, c.summary, c.area, c.place, c.price, c.capacity, c.duration, c.emoji, c.color, c.lang, c.first_ok, c.status
+  const classes = (await db.prepare(`SELECT c.id, c.kind, c.category, c.title, c.summary, c.area, c.place, c.price, c.capacity, c.duration, c.emoji, c.color, c.lang, c.first_ok, c.status, c.unit, c.team_size
     FROM classes c WHERE ${where.join(' AND ')} ORDER BY c.sort, c.id`).bind(...vals).all()).results;
   const until = addDays(kst().day, 35) + 'T23:59';
   const sessions = (await db.prepare(`SELECT s.id, s.class_id, s.starts_at, COALESCE(s.capacity, c.capacity) AS cap, ${TAKEN} AS taken
@@ -34,7 +34,7 @@ async function upcoming(ctx) {
   await fillRecurring(db);
   const limit = int(new URL(ctx.request.url).searchParams.get('limit'), 8, 1, 30);
   const rows = (await db.prepare(`SELECT s.id AS session_id, s.starts_at, COALESCE(s.capacity, c.capacity) AS cap, ${TAKEN} AS taken,
-    c.id, c.title, c.kind, c.category, c.emoji, c.color, c.area, c.price, c.duration, c.lang
+    c.id, c.title, c.kind, c.category, c.emoji, c.color, c.area, c.price, c.duration, c.lang, c.unit, c.team_size
     FROM class_sessions s JOIN classes c ON c.id = s.class_id WHERE s.status = 'open' AND c.status = 'open' AND s.starts_at > ? ORDER BY s.starts_at LIMIT ?`).bind(nowIso(), limit).all()).results;
   return json({ ok: true, items: rows.map((r) => ({ ...r, left: Math.max(0, r.cap - r.taken) })) });
 }
@@ -65,7 +65,7 @@ async function book(ctx, { id }) {
   if (!c) return fail('class_closed');
   const s = await db.prepare(`SELECT s.*, COALESCE(s.capacity, ?) AS cap, ${TAKEN} AS taken FROM class_sessions s WHERE s.id = ? AND s.class_id = ?`).bind(c.capacity, int(b.sessionId), c.id).first();
   if (!s || s.status !== 'open' || s.starts_at <= nowIso()) return fail('session_closed');
-  const people = int(b.people, 1, 1, 4);
+  const people = int(b.people, 1, 1, c.unit === 'team' ? 2 : 4);
   if (s.cap - s.taken < people) return fail('sold_out');
   const name = clip(b.name, 30);
   const phone = clip(b.phone, 20)?.replace(/[^\d-]/g, '');

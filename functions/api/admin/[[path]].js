@@ -74,9 +74,12 @@ async function bizCards(db, ts) {
     db.prepare("SELECT COUNT(*) AS n FROM forms WHERE created_at >= ? AND created_at < ?").bind(a, b),
     db.prepare("SELECT COUNT(*) AS n FROM challenge_joins WHERE completed_at >= ? AND completed_at < ?").bind(a, b),
     db.prepare("SELECT COUNT(*) AS n FROM activities WHERE created_at >= ? AND created_at < ? AND type = 'breath'").bind(a, b),
+    db.prepare("SELECT COUNT(*) AS n FROM activities WHERE created_at >= ? AND created_at < ? AND type = 'meditate'").bind(a, b),
+    db.prepare('SELECT COUNT(*) AS n FROM letters WHERE created_at >= ? AND created_at < ?').bind(a, b),
+    db.prepare('SELECT COUNT(*) AS n FROM pairs WHERE done_at >= ? AND done_at < ?').bind(a, b),
   ]);
   const n = (i, k = 'n') => r[i].results[0][k] || 0;
-  return { signups: n(0), bookings: n(1), bookingPeople: n(1, 'p'), confirmed: n(2), attended: n(3), activeMembers: n(4), posts: n(5), comments: n(6), checkins: n(7), forms: n(8), challengeDone: n(9), breaths: n(10) };
+  return { signups: n(0), bookings: n(1), bookingPeople: n(1, 'p'), confirmed: n(2), attended: n(3), activeMembers: n(4), posts: n(5), comments: n(6), checkins: n(7), forms: n(8), challengeDone: n(9), breaths: n(10), meditates: n(11), letters: n(12), pairs: n(13) };
 }
 
 async function overview(ctx) {
@@ -104,7 +107,7 @@ async function overview(ctx) {
     db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'requested'"),
     db.prepare("SELECT COUNT(*) AS n FROM forms WHERE status = 'new'"),
     db.prepare("SELECT COUNT(*) AS n FROM reports WHERE status = 'open'"),
-    db.prepare("SELECT (SELECT COUNT(*) FROM posts WHERE flagged = 1 AND status = 'visible') + (SELECT COUNT(*) FROM comments WHERE flagged = 1 AND status = 'visible') AS n"),
+    db.prepare("SELECT (SELECT COUNT(*) FROM posts WHERE flagged = 1 AND status = 'visible') + (SELECT COUNT(*) FROM comments WHERE flagged = 1 AND status = 'visible') + (SELECT COUNT(*) FROM postits WHERE status = 'review') AS n"),
     db.prepare("SELECT COUNT(*) AS n FROM users WHERE created_at >= ? AND provider != 'system' AND status != 'pending'").bind(dayStartTs(t)),
     db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE created_at >= ?").bind(dayStartTs(t)),
   ]);
@@ -260,7 +263,7 @@ async function engagement(ctx) {
     db.prepare("SELECT day, COUNT(*) AS v, AVG(energy) AS e FROM checkins WHERE day BETWEEN ? AND ? GROUP BY day").bind(R.from, R.to),
     db.prepare("SELECT weather AS k, COUNT(*) AS n FROM checkins WHERE day BETWEEN ? AND ? GROUP BY weather").bind(R.from, R.to),
     db.prepare("SELECT type AS k, COUNT(*) AS n, COUNT(DISTINCT user_id) AS u FROM activities WHERE day BETWEEN ? AND ? GROUP BY type").bind(R.from, R.to),
-    db.prepare("SELECT type AS k, COUNT(*) AS n, COUNT(DISTINCT vid) AS v FROM events WHERE type IN ('breath_start','breath_done','sound_play','card_draw','test_start','test_done','checkin_open','share') AND day BETWEEN ? AND ? GROUP BY type").bind(R.from, R.to),
+    db.prepare("SELECT type AS k, COUNT(*) AS n, COUNT(DISTINCT vid) AS v FROM events WHERE type IN ('breath_start','breath_done','sound_play','card_draw','test_start','test_done','checkin_open','share','med_start','med_done') AND day BETWEEN ? AND ? GROUP BY type").bind(R.from, R.to),
     db.prepare(`SELECT c.id, c.title, c.emoji, c.days, (SELECT COUNT(*) FROM challenge_joins j WHERE j.challenge_id = c.id) AS joined,
       (SELECT COUNT(*) FROM challenge_joins j WHERE j.challenge_id = c.id AND j.completed_at IS NOT NULL) AS done,
       (SELECT COUNT(*) FROM challenge_logs l WHERE l.challenge_id = c.id AND l.day BETWEEN ? AND ?) AS logs FROM challenges c ORDER BY c.sort`).bind(R.from, R.to),
@@ -415,6 +418,8 @@ async function classSave(ctx, { id }) {
   if (b.duration != null) v.duration = int(b.duration, 90, 10, 1440);
   if (b.sort != null) v.sort = int(b.sort, 0);
   if (b.first_ok != null) v.first_ok = b.first_ok ? 1 : 0;
+  if (b.unit != null) v.unit = b.unit === 'team' ? 'team' : 'person';
+  if (b.team_size != null) v.team_size = int(b.team_size, 2, 1, 8);
   if (b.recur !== undefined) {
     const r = b.recur;
     v.recur = r && Array.isArray(r.dows) && r.dows.length && /^\d{2}:\d{2}$/.test(r.time || '') ? JSON.stringify({ dows: r.dows.map((d) => int(d, 0, 0, 6)), time: r.time }) : null;
@@ -523,7 +528,7 @@ async function postList(ctx) {
   const q = clip(p.get('q'), 40);
   if (q) { where.push('(p.title LIKE ? OR p.body LIKE ? OR u.nickname LIKE ?)'); vals.push(`%${q}%`, `%${q}%`, `%${q}%`); }
   const page = int(p.get('page'), 1, 1, 1000);
-  const rows = await all(db, `SELECT p.id, p.board, p.title, substr(p.body,1,120) AS snippet, p.status, p.pinned, p.flagged, p.todak_count, p.comment_count, p.views, p.created_at, u.nickname, u.id AS uid,
+  const rows = await all(db, `SELECT p.id, p.board, p.title, p.anon, substr(p.body,1,120) AS snippet, p.status, p.pinned, p.flagged, p.todak_count, p.comment_count, p.views, p.created_at, u.nickname, u.id AS uid,
     (SELECT COUNT(*) FROM reports r WHERE r.target_type = 'post' AND r.target_id = p.id AND r.status = 'open') AS reports
     FROM posts p JOIN users u ON u.id = p.user_id WHERE ${where.join(' AND ')} ORDER BY p.id DESC LIMIT 30 OFFSET ?`, ...vals, (page - 1) * 30);
   const total = await one(db, `SELECT COUNT(*) AS n FROM posts p JOIN users u ON u.id = p.user_id WHERE ${where.join(' AND ')}`, ...vals);
@@ -572,8 +577,11 @@ async function commentUpdate(ctx, { id }) {
 }
 async function reportList(ctx) {
   const rows = await all(DB(ctx), `SELECT r.*, u.nickname AS reporter,
-    CASE WHEN r.target_type = 'post' THEN (SELECT COALESCE(title, substr(body,1,40)) FROM posts WHERE id = r.target_id) ELSE (SELECT substr(body,1,60) FROM comments WHERE id = r.target_id) END AS target_text,
-    CASE WHEN r.target_type = 'post' THEN r.target_id ELSE (SELECT post_id FROM comments WHERE id = r.target_id) END AS post_id
+    CASE r.target_type WHEN 'post' THEN (SELECT COALESCE(title, substr(body,1,40)) FROM posts WHERE id = r.target_id)
+      WHEN 'comment' THEN (SELECT substr(body,1,60) FROM comments WHERE id = r.target_id)
+      WHEN 'letter' THEN (SELECT to_name || '에게: ' || substr(message,1,50) FROM letters WHERE id = r.target_id)
+      WHEN 'postit' THEN (SELECT substr(text,1,60) FROM postits WHERE id = r.target_id) END AS target_text,
+    CASE r.target_type WHEN 'post' THEN r.target_id WHEN 'comment' THEN (SELECT post_id FROM comments WHERE id = r.target_id) ELSE NULL END AS post_id
     FROM reports r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.status = 'open' DESC, r.id DESC LIMIT 100`);
   return json({ ok: true, items: rows });
 }
@@ -683,7 +691,76 @@ async function settingsRetention(ctx) {
   await setSetting(DB(ctx), 'retention_days', d);
   const cut = addDays(kst().day, -d);
   const r = await DB(ctx).prepare('DELETE FROM events WHERE day < ?').bind(cut).run();
+  await DB(ctx).prepare('DELETE FROM pairs WHERE created_at < ?').bind(Date.now() - 365 * 864e5).run();
   return json({ ok: true, deleted: r.meta.changes || 0 });
+}
+
+// ───────── 명상·전시관 ─────────
+async function loungeKpi(ctx) {
+  const db = DB(ctx), R = range(ctx);
+  const [a, b] = R.ts;
+  const r = await db.batch([
+    db.prepare("SELECT day, COUNT(*) AS v FROM activities WHERE type = 'meditate' AND day BETWEEN ? AND ? GROUP BY day").bind(R.from, R.to),
+    db.prepare(`SELECT ${SQL_DAY('created_at')} AS day, COUNT(*) AS v FROM letters WHERE created_at >= ? AND created_at < ? GROUP BY day`).bind(a, b),
+    db.prepare(`SELECT ${SQL_DAY('created_at')} AS day, COUNT(*) AS v FROM pairs WHERE created_at >= ? AND created_at < ? GROUP BY day`).bind(a, b),
+    db.prepare("SELECT substr(value, 1, instr(value,'|')-1) AS k, COUNT(*) AS n, COUNT(DISTINCT user_id) AS u, COALESCE(SUM(CAST(substr(value, instr(value,'|')+1) AS INTEGER)),0) AS s FROM activities WHERE type = 'meditate' AND day BETWEEN ? AND ? GROUP BY k ORDER BY n DESC").bind(R.from, R.to),
+    db.prepare("SELECT label AS k, COUNT(*) AS n FROM events WHERE type = 'med_start' AND day BETWEEN ? AND ? GROUP BY label").bind(R.from, R.to),
+    db.prepare("SELECT label AS k, COUNT(*) AS n FROM events WHERE type = 'med_done' AND day BETWEEN ? AND ? GROUP BY label").bind(R.from, R.to),
+    db.prepare('SELECT COUNT(*) AS n, SUM(first_open IS NOT NULL) AS opened, COALESCE(SUM(opens),0) AS opens FROM letters WHERE created_at >= ? AND created_at < ?').bind(a, b),
+    db.prepare('SELECT COUNT(*) AS n, SUM(done_at IS NOT NULL) AS done, SUM(user_id IS NULL) AS guest, SUM(b_user_id IS NOT NULL) AS bjoin FROM pairs WHERE created_at >= ? AND created_at < ?').bind(a, b),
+    db.prepare('SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS u, COALESCE(SUM(hearts),0) AS h FROM postits WHERE created_at >= ? AND created_at < ?').bind(a, b),
+    db.prepare('SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS u, SUM(dup) AS d FROM capsule_pulls WHERE created_at >= ? AND created_at < ?').bind(a, b),
+    db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(hearts),0) AS h FROM arts WHERE created_at >= ? AND created_at < ?').bind(a, b),
+    db.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT vid) AS v FROM events WHERE type = 'pageview' AND path = '/lounge/letter/view/' AND day BETWEEN ? AND ?").bind(R.from, R.to),
+    db.prepare("SELECT COUNT(DISTINCT vid) AS n FROM events WHERE type = 'pageview' AND path LIKE '/lounge/%' AND day BETWEEN ? AND ?").bind(R.from, R.to),
+    db.prepare("SELECT path AS k, COUNT(DISTINCT vid) AS n FROM events WHERE type = 'pageview' AND path LIKE '/lounge/%' AND day BETWEEN ? AND ? GROUP BY path ORDER BY n DESC").bind(R.from, R.to),
+    db.prepare("SELECT rel AS k, COUNT(*) AS n FROM pairs WHERE created_at >= ? AND created_at < ? GROUP BY rel").bind(a, b),
+    db.prepare("SELECT COUNT(*) AS n FROM posts WHERE board = 'diary' AND created_at >= ? AND created_at < ?").bind(a, b),
+    db.prepare("SELECT COUNT(*) AS n FROM posts WHERE anon = 1 AND created_at >= ? AND created_at < ?").bind(a, b),
+  ]);
+  const f = (i, k = 'n') => r[i].results[0][k] || 0;
+  return json({
+    ok: true, range: R,
+    series: { days: days(R.from, R.to), meditates: series(r[0].results, R.from, R.to), letters: series(r[1].results, R.from, R.to), pairs: series(r[2].results, R.from, R.to) },
+    meditations: r[3].results, medStarts: r[4].results, medDones: r[5].results,
+    letters: { n: f(6), opened: f(6, 'opened'), opens: f(6, 'opens'), viewers: f(11, 'v') },
+    pairs: { n: f(7), done: f(7, 'done'), guest: f(7, 'guest'), bjoin: f(7, 'bjoin'), rels: r[14].results },
+    postits: { n: f(8), u: f(8, 'u'), hearts: f(8, 'h') }, capsules: { n: f(9), u: f(9, 'u'), dup: f(9, 'd') }, arts: { n: f(10), hearts: f(10, 'h') },
+    loungeVisitors: f(12), rooms: r[13].results, diary: f(15), anonPosts: f(16),
+  });
+}
+async function loungeGet(ctx) {
+  const db = DB(ctx);
+  const p = new URL(ctx.request.url).searchParams;
+  const kind = p.get('kind') || 'postits';
+  const st = ['visible', 'review', 'hidden', 'deleted'].includes(p.get('status')) ? p.get('status') : null;
+  const wall = await getSetting(db, 'wall');
+  if (kind === 'postits') {
+    const rows = await all(db, `SELECT p.*, u.nickname, (SELECT COUNT(*) FROM reports r WHERE r.target_type = 'postit' AND r.target_id = p.id AND r.status = 'open') AS reports FROM postits p JOIN users u ON u.id = p.user_id ${st ? 'WHERE p.status = ?' : ''} ORDER BY p.status = 'review' DESC, p.id DESC LIMIT 200`, ...(st ? [st] : []));
+    return json({ ok: true, wall, items: rows });
+  }
+  if (kind === 'arts') return json({ ok: true, items: await all(db, `SELECT a.*, u.nickname FROM arts a JOIN users u ON u.id = a.user_id ${st ? 'WHERE a.status = ?' : ''} ORDER BY a.id DESC LIMIT 200`, ...(st ? [st] : [])) });
+  if (kind === 'letters') return json({ ok: true, items: await all(db, `SELECT l.id, l.code, l.to_name, l.from_name, l.flowers, l.opens, l.first_open, l.status, l.created_at, substr(l.message,1,200) AS message, u.nickname,
+    (SELECT COUNT(*) FROM reports r WHERE r.target_type = 'letter' AND r.target_id = l.id) AS reports FROM letters l JOIN users u ON u.id = l.user_id ${st ? 'WHERE l.status = ?' : ''} ORDER BY reports DESC, l.id DESC LIMIT 200`, ...(st ? [st] : [])) });
+  return fail('bad_request');
+}
+async function loungeUpdate(ctx, { kind, id }) {
+  const db = DB(ctx);
+  const b = await readJson(ctx.request);
+  const table = { postits: 'postits', arts: 'arts', letters: 'letters' }[kind];
+  if (!table || !['visible', 'hidden', 'review', 'deleted'].includes(b.status)) return fail('bad_request');
+  await db.prepare(`UPDATE ${table} SET status = ? WHERE id = ?`).bind(b.status, int(id)).run();
+  return json({ ok: true });
+}
+async function wallSave(ctx) {
+  const db = DB(ctx);
+  const b = await readJson(ctx.request);
+  const title = clip(b.title, 40), desc = clip(b.desc, 160);
+  if (!title) return fail('title_required');
+  const cur = (await getSetting(db, 'wall')) || {};
+  const id = b.newTheme ? kst().day + '-' + randomCode(4).toLowerCase() : (cur.id || kst().day);
+  await setSetting(db, 'wall', { id, title, desc: desc || '' });
+  return json({ ok: true, wall: { id, title, desc } });
 }
 
 const guard = (fn, roles) => async (ctx, p) => { await ready(ctx.env); await requireAdmin(ctx, roles); return fn(ctx, p); };
@@ -701,6 +778,10 @@ export const onRequest = (ctx) => route(ctx, [
   ['GET', 'kpi/bookings', guard(bookingsKpi)],
   ['GET', 'kpi/engagement', guard(engagement)],
   ['GET', 'kpi/community', guard(communityKpi)],
+  ['GET', 'kpi/lounge', guard(loungeKpi)],
+  ['GET', 'lounge', guard(loungeGet)],
+  ['POST', 'lounge/wall', guard(wallSave)],
+  ['POST', 'lounge/:kind/:id', guard(loungeUpdate)],
   ['GET', 'goals', guard(goals)],
   ['POST', 'goals', guard(saveGoals)],
   ['GET', 'bookings', guard((c) => bookingList(c))],

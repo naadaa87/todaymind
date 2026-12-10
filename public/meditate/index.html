@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>명상 | 오늘마음</title>
+<meta name="description" content="아침·낮·밤 오늘의 명상, 불안·잠·집중·관계 주제별 가이드 명상, 자유 명상 타이머까지. 3분이면 충분해요.">
+
+<link rel="canonical" href="https://todaymind.pages.dev/meditate/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="오늘마음">
+<meta property="og:title" content="명상 | 오늘마음"><meta property="og:description" content="아침·낮·밤 오늘의 명상, 불안·잠·집중·관계 주제별 가이드 명상, 자유 명상 타이머까지. 3분이면 충분해요.">
+<meta property="og:url" content="https://todaymind.pages.dev/meditate/"><meta property="og:image" content="https://todaymind.pages.dev/assets/img/og.png"><meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<script>window.TM_VER='20261211b'</script>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261211b">
+</head>
+<body>
+<a class="sr" href="#main">본문 바로가기</a>
+<header class="hd"><div class="wrap">
+<a class="logo" href="/" aria-label="오늘마음 홈"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tmlg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A396FF"/><stop offset="1" stop-color="#6C5AEE"/></linearGradient></defs><path d="M16 7.5c7 0 12 4.8 12 11.6 0 6.4-5 10.4-12 10.4S4 25.5 4 19.1C4 12.3 9 7.5 16 7.5z" fill="url(#tmlg)"/><path d="M16 7.6c-.2-2.2.8-4 2.6-5" stroke="#6DC89B" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M18.4 2.6c1.6-1.4 4-1.1 4.8.3-1.5 1.4-3.5 1.5-4.8-.3z" fill="#8FDCB2"/><ellipse cx="12" cy="18.6" rx="1.5" ry="1.8" fill="#fff"/><ellipse cx="20" cy="18.6" rx="1.5" ry="1.8" fill="#fff"/><path d="M14.2 22.2q1.8 1.6 3.6 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>오늘마음</a>
+<nav class="nav" aria-label="주 메뉴"><a href="/meditate/">명상</a><a href="/rest/">오늘의 쉼</a><a href="/lounge/">마음 전시관<span class="new">N</span></a><a href="/classes/">클래스</a><a href="/challenges/">챌린지</a><a href="/community/">커뮤니티</a><a href="/ranking/">랭킹</a></nav>
+<div class="hd-right"><div id="hd-user" class="row" style="gap:8px"></div>
+<button class="icon-btn burger" id="burger" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+</div></header>
+<main id="main">
+<section class="page-hd">
+  <div class="blobs"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <span class="eyebrow">🧘 명상</span>
+    <h1>3분이면 충분해요</h1>
+    <p>아침을 여는 명상부터 불안할 때, 잠이 안 올 때 듣는 명상까지. 자막을 따라 읽어도 되고, 음성 안내를 켜도 돼요.</p>
+    <div class="deco" data-mong="lilac" data-mood="calm"></div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap">
+    <div class="sec-hd"><div><h2>오늘의 명상</h2><p id="med-date">매일 아침, 낮, 밤에 하나씩 새로 골라 드려요.</p></div></div>
+    <div class="med3" id="med3"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap">
+    <div class="sec-hd"><div><h2>주제별 명상</h2><p>지금 마음에 맞는 걸 골라 보세요. 모두 무료예요.</p></div></div>
+    <div class="chips" id="themes" style="margin-bottom:16px"></div>
+    <div class="medlist" id="medlist"></div>
+  </div>
+</section>
+
+<section class="sec tight" id="timer">
+  <div class="wrap">
+    <div class="tool">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><h2 style="font-size:24px;font-weight:800">자유 명상 타이머</h2><p class="muted" style="margin-top:4px">안내 없이 조용히 앉고 싶을 때. 시간과 종소리만 정해요.</p></div>
+        <span class="tag accent">2분 넘게 하면 +10 마음씨</span>
+      </div>
+      <div class="grid g3" style="margin-top:18px">
+        <div class="field" style="margin:0"><label>시간</label><div class="seg" id="t-min"><button data-v="3">3분</button><button data-v="5" class="on">5분</button><button data-v="10">10분</button><button data-v="15">15분</button><button data-v="20">20분</button></div></div>
+        <div class="field" style="margin:0"><label for="t-bell">중간 종소리</label><select class="inp" id="t-bell"><option value="0">울리지 않기</option><option value="60">1분마다</option><option value="180">3분마다</option><option value="300">5분마다</option></select></div>
+        <div class="field" style="margin:0"><label for="t-sound">배경 소리</label><select class="inp" id="t-sound"></select></div>
+      </div>
+      <div class="center" style="margin-top:20px">
+        <div style="width:150px;margin:0 auto" data-mong="mint" data-mood="calm" data-anim="breathe"></div>
+        <div id="t-left" style="font-size:44px;font-weight:850;font-variant-numeric:tabular-nums;margin-top:6px">05:00</div>
+        <p class="muted" id="t-msg" style="font-size:14px;margin-bottom:16px">허리를 편하게 세우고, 숨이 오가는 걸 지켜봐요.</p>
+        <button class="btn lg" id="t-start" data-track="med:timer">시작하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap">
+    <div class="sec-hd"><div><h2>명상 일기</h2><p>명상을 마친 사람들이 남긴 지금의 마음이에요.</p></div><a class="more" href="/community/?board=diary">더 보기 →</a></div>
+    <div class="lines" id="diary"></div>
+  </div>
+</section>
+
+<section class="sec tight" style="padding-bottom:64px">
+  <div class="wrap grid g2">
+    <a class="banner" href="/challenges/" style="background:linear-gradient(120deg,#F0EBFF,#E3F8EF)" data-track="med:challenge">
+      <div><span class="eyebrow">챌린지</span><h2 style="font-size:22px">하루 한 번 명상 7일</h2><p>명상을 끝까지 들으면 자동으로 인증돼요. 완주하면 +150 마음씨.</p></div><span class="btn sm">참여하기</span>
+    </a>
+    <a class="banner" href="/classes/?category=sound" style="background:linear-gradient(120deg,#FFF3E8,#FFEAF0)" data-track="med:class">
+      <div><span class="eyebrow">오프라인</span><h2 style="font-size:22px">진짜 싱잉볼 소리로 쉬고 싶다면</h2><p>매트에 누워 듣는 90분 사운드 쉼 클래스.</p></div><span class="btn sm accent">클래스 보기</span>
+    </a>
+  </div>
+  <div class="wrap" style="margin-top:16px"><div class="notice-box" style="font-size:13.5px">오늘마음의 명상은 휴식과 자기 돌봄을 위한 안내예요. 의료적 치료를 대신하지 않아요. 어지럽거나 불편하면 언제든 멈추고 편하게 숨 쉬세요.</div></div>
+</section>
+</main>
+<div class="help-strip"><div class="wrap"><b>힘든 마음이 오래 이어진다면 혼자 견디지 마세요.</b><span>자살예방상담전화 <a href="tel:109">109</a> · 정신건강위기상담 <a href="tel:15770199">1577-0199</a> (24시간)</span><a href="/help/">도움받을 수 있는 곳</a></div></div>
+<footer class="ft"><div class="wrap">
+<div class="cols">
+<div><a class="logo" href="/" style="margin-bottom:10px"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="tmlg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A396FF"/><stop offset="1" stop-color="#6C5AEE"/></linearGradient></defs><path d="M16 7.5c7 0 12 4.8 12 11.6 0 6.4-5 10.4-12 10.4S4 25.5 4 19.1C4 12.3 9 7.5 16 7.5z" fill="url(#tmlg)"/><path d="M16 7.6c-.2-2.2.8-4 2.6-5" stroke="#6DC89B" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M18.4 2.6c1.6-1.4 4-1.1 4.8.3-1.5 1.4-3.5 1.5-4.8-.3z" fill="#8FDCB2"/><ellipse cx="12" cy="18.6" rx="1.5" ry="1.8" fill="#fff"/><ellipse cx="20" cy="18.6" rx="1.5" ry="1.8" fill="#fff"/><path d="M14.2 22.2q1.8 1.6 3.6 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>오늘마음</a><p>오늘 마음, 잠깐 쉬어 가요.<br>오늘마음은 치료가 아니라 쉼을 다룹니다. 진단이나 치료가 필요하면 전문기관을 안내해 드려요.</p></div>
+<div><h4>둘러보기</h4><a href="/meditate/">명상</a><a href="/rest/">오늘의 쉼</a><a href="/lounge/">마음 전시관</a><a href="/lounge/pair/">우리 사이 테스트</a><a href="/test/">쉼 유형 테스트</a><a href="/classes/">클래스·모임</a></div>
+<div><h4>함께하기</h4><a href="/community/">커뮤니티</a><a href="/challenges/">챌린지</a><a href="/guide/">등급·뱃지 안내</a><a href="/ranking/">랭킹</a><a href="/business/">기업·단체 프로그램</a><a href="/host/">진행자·공간 지원</a><a href="/about/">오늘마음 소개</a></div>
+<div><h4>도움말</h4><a href="/contact/">문의하기</a><a href="/help/">도움이 필요할 때</a><a href="/terms/">이용약관</a><a href="/privacy/"><b>개인정보처리방침</b></a></div>
+</div>
+<div class="biz">운영 주식회사 블랭크 · 문의 spaceblank0100@gmail.com<br>© 오늘마음. 오늘마음의 클래스와 콘텐츠는 의료 행위가 아니며 질병의 진단·치료를 대신하지 않습니다.</div>
+</div></footer>
+<nav class="tabbar" aria-label="하단 메뉴"><a href="/"><span>🏠</span>홈</a><a href="/meditate/"><span>🧘</span>명상</a><a href="/lounge/"><span>🖼️</span>전시관</a><a href="/community/"><span>💬</span>커뮤니티</a><a href="/my/"><span>🌱</span>마이</a></nav>
+<script src="/assets/js/core.js?v=20261211b"></script>
+<script src="/assets/js/sound.js?v=20261211b"></script>
+<script src="/assets/js/meditate.js?v=20261211b"></script>
+</body>
+</html>

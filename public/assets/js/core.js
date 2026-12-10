@@ -21,6 +21,11 @@
     contact_required: '연락처나 이메일을 적어 주세요.', wrong_password: '현재 비밀번호가 맞지 않아요.', confirm_required: '확인 문구를 정확히 입력해 주세요.',
     weather_required: '오늘의 마음 날씨를 골라 주세요.', cannot_cancel: '취소할 수 없는 예약이에요.', already_started: '이미 시작한 회차는 취소할 수 없어요.',
     server_error: '잠시 문제가 생겼어요. 조금 뒤에 다시 시도해 주세요.', network: '인터넷 연결을 확인해 주세요.', forbidden: '권한이 없어요.',
+    flowers_required: '마음 꽃을 세 송이 골라 주세요.', message_required: '편지 내용을 적어 주세요.', to_required: '받는 사람 이름을 적어 주세요.',
+    no_ticket: '오늘 뽑기 기회를 다 썼어요. 편지를 보내거나 응원을 남기면 기회가 생겨요.', text_required: '내용을 적어 주세요.',
+    answers_required: '모든 질문에 답해 주세요.', values_required: '가치를 세 개 골라 주세요.', already_done: '이미 답이 도착한 테스트예요.',
+    not_found: '찾을 수 없어요. 주소를 다시 확인해 주세요.', too_short: '조금 더 해야 기록돼요.', own_item: '내가 남긴 것에는 하트를 줄 수 없어요.',
+    title_long: '제목이 너무 길어요.', review_hidden: '확인 후 공개될 예정이에요.',
   };
   TM.errText = function (code) { return ERR[code] || '처리하지 못했어요. 다시 시도해 주세요.'; };
 
@@ -67,6 +72,47 @@
   TM.num = function (n) { return Number(n || 0).toLocaleString('ko-KR'); };
   TM.DOW = DOW;
 
+  /* 마스코트 몽글이 (오늘마음 자체 캐릭터) */
+  var MONG = { lilac: ['#F6F3FF', '#C3B6FF'], mint: ['#F1FFF9', '#A4E6CB'], peach: ['#FFF6F0', '#FFC2A6'], sky: ['#F1F7FF', '#ACCBFF'], sun: ['#FFFCEC', '#FFDC85'], rose: ['#FFF4F7', '#FFB6C9'], sage: ['#F5FBF1', '#BEE2AC'], sand: ['#FFFAF3', '#EBD3B0'] };
+  var mongN = 0;
+  TM.mong = function (color, mood, cls) {
+    var c = MONG[color] || MONG.lilac, id = 'mg' + (++mongN), ink = '#2B2742';
+    var eyes = mood === 'calm' || mood === 'sleep'
+      ? '<path d="M40 67q6 5 12 0M68 67q6 5 12 0" stroke="' + ink + '" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+      : mood === 'wow'
+        ? '<ellipse cx="46" cy="64" rx="5.4" ry="6.6" fill="' + ink + '"/><ellipse cx="74" cy="64" rx="5.4" ry="6.6" fill="' + ink + '"/><circle cx="48" cy="61.5" r="1.8" fill="#fff"/><circle cx="76" cy="61.5" r="1.8" fill="#fff"/>'
+        : '<ellipse cx="46" cy="65" rx="4.3" ry="5.2" fill="' + ink + '"/><ellipse cx="74" cy="65" rx="4.3" ry="5.2" fill="' + ink + '"/><circle cx="47.6" cy="63.2" r="1.4" fill="#fff"/><circle cx="75.6" cy="63.2" r="1.4" fill="#fff"/>';
+    var mouth = mood === 'wow' ? '<ellipse cx="60" cy="79" rx="4" ry="4.6" fill="' + ink + '"/>' : mood === 'sleep' ? '<path d="M56 78q4 2 8 0" stroke="' + ink + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>' : '<path d="M54 76q6 6 12 0" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    return '<svg class="mong ' + (cls || '') + '" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="' + id + '" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></radialGradient></defs>' +
+      '<ellipse cx="60" cy="112" rx="32" ry="5" fill="#2B2742" opacity=".07"/>' +
+      '<path d="M60 24c25 0 45 18 45 44 0 25-20 40-45 40S15 93 15 68c0-26 20-44 45-44z" fill="url(#' + id + ')"/>' +
+      '<path d="M60 24c-.5-7 2.5-12.5 8-15.5" stroke="#6DC89B" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M67 9c5-4.5 12.5-3.8 15 .6-4.6 4.4-11 5-15-.6z" fill="#8FDCB2"/><path d="M60 23c-4-4-10-4-12.5-.6 3.6 3.4 8.8 3.8 12.5.6z" fill="#A7E6C4"/>' +
+      '<ellipse cx="42" cy="42" rx="11" ry="6" fill="#fff" opacity=".6" transform="rotate(-28 42 42)"/>' + eyes +
+      '<ellipse cx="34" cy="76" rx="6.4" ry="3.8" fill="#FF8FA7" opacity=".42"/><ellipse cx="86" cy="76" rx="6.4" ry="3.8" fill="#FF8FA7" opacity=".42"/>' + mouth + '</svg>';
+  };
+  var dataCache = {};
+  TM.data = function (name) {
+    if (!dataCache[name]) dataCache[name] = fetch('/assets/data/' + name + '.json?v=' + (window.TM_VER || '1')).then(function (r) { return r.json(); });
+    return dataCache[name];
+  };
+
+  /* 명상 공용 */
+  TM.SLOTS = { morning: ['아침', '☀️', '하루를 여는'], day: ['낮', '🌤️', '잠깐 쉬어 가는'], night: ['밤', '🌙', '하루를 닫는'] };
+  TM.slotNow = function () { var h = TM.kstNow().getUTCHours(); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 19 ? 'day' : 'night'; };
+  TM.medPicks = function (items) {
+    var t = TM.today(), doy = Math.floor((Date.parse(t) - Date.parse(t.slice(0, 4) + '-01-01')) / 864e5), out = {};
+    ['morning', 'day', 'night'].forEach(function (s, i) { var pool = items.filter(function (m) { return m.slot === s; }); out[s] = pool[(doy + i * 2) % pool.length]; });
+    return out;
+  };
+  TM.medCard = function (m, done) {
+    return '<a class="med" href="/meditate/play/?id=' + m.id + '" data-track="med:' + m.id + '"><span class="em c-' + esc(m.color) + '">' + esc(m.emoji) + '</span><span style="min-width:0"><h4>' + esc(m.title) + '</h4><span class="meta">' + m.min + '분 · ' + esc(m.themes.join(' · ')) + '</span>' + (done ? '<br><span class="done">✓ 들었어요</span>' : '') + '</span></a>';
+  };
+  TM.slotCard = function (slot, m, isNow) {
+    var S = TM.SLOTS[slot];
+    return '<a class="medslot slot-' + slot + '" href="/meditate/play/?id=' + m.id + '" data-track="med-slot:' + slot + '"><span class="when">' + S[1] + ' ' + S[2] + ' ' + S[0] + ' 명상' + (isNow ? '<span class="now">지금</span>' : '') + '</span><span class="em">' + esc(m.emoji) + '</span><h3>' + esc(m.title) + '</h3><span class="meta">' + m.min + '분 · ' + esc(m.desc) + '</span><span class="play">▶</span></a>';
+  };
+  TM.MOOD_MED = { sunny: ['someone', 'intention'], partly: ['reset', 'worth'], fog: ['focus', 'shoulder'], cloudy: ['worth', 'kind'], rain: ['letgo', 'anxiety'], storm: ['anxiety', 'anger'] };
+
   /* 아바타 */
   TM.avatar = function (u, size) {
     u = u || {};
@@ -75,7 +121,8 @@
   };
   TM.who = function (u, extra) {
     u = u || {};
-    return '<span class="who">' + TM.avatar(u, 'sm') + '<b>' + esc(u.nickname || '회원') + '</b>' + (u.role === 'admin' || u.role === 'staff' ? '<span class="staff">운영</span>' : u.role === 'leader' ? '<span class="staff" style="background:#E0A31B">진행자</span>' : '') + (extra || '') + '</span>';
+    if (u.anon) return '<span class="who">' + TM.avatar(u, 'sm') + '<b>' + esc(u.nickname) + '</b>' + (u.isAuthor ? '<span class="anon-tag">글쓴이</span>' : '') + '</span>';
+    return '<span class="who">' + TM.avatar(u, 'sm') + '<b>' + esc(u.nickname || '회원') + '</b>' + (u.role === 'admin' || u.role === 'staff' ? '<span class="staff">운영</span>' : u.role === 'leader' ? '<span class="staff" style="background:#F0B429">진행자</span>' : '') + (extra || '') + '</span>';
   };
 
   /* 토스트·모달 */
@@ -106,14 +153,14 @@
   };
   TM.loginPrompt = function (msg) {
     var next = encodeURIComponent(location.pathname + location.search + location.hash);
-    TM.modal('<div class="center"><div style="font-size:48px">🌱</div><h2>' + esc(msg || '로그인하고 함께해요') + '</h2><p class="muted" style="margin:6px 0 20px">가입하면 바로 마음씨 100을 드려요. 활동할수록 등급이 자라요.</p>' +
+    TM.modal('<div class="center"><div style="width:92px;margin:0 auto 6px">' + TM.mong('lilac', 'smile', 'bob') + '</div><h2>' + esc(msg || '로그인하고 함께해요') + '</h2><p class="muted" style="margin:6px 0 20px">가입하면 바로 마음씨 100을 드려요. 활동할수록 등급이 자라요.</p>' +
       '<div style="display:flex;flex-direction:column;gap:8px"><a class="btn kakao block" href="/api/auth/kakao?next=' + next + '">카카오로 시작하기</a><a class="btn google block" href="/api/auth/google?next=' + next + '">구글로 시작하기</a><a class="btn block" href="/signup/?next=' + next + '">이메일로 가입하기</a><a class="btn ghost block" href="/login/?next=' + next + '">이미 회원이에요</a></div></div>');
   };
 
   /* 보상 연출: +마음씨, 등급 업, 뱃지 */
   function confetti() {
     var box = document.createElement('div'); box.className = 'confetti';
-    var colors = ['#2E7D6B', '#EE8F45', '#F2C46D', '#8FD0B8', '#C9B6F2', '#F7A8B8'];
+    var colors = ['#8B7CFF', '#FF8FA3', '#FFD36E', '#7FD8B4', '#9CC3FF', '#FFB38A'];
     for (var i = 0; i < 70; i++) {
       var p = document.createElement('i');
       p.style.left = Math.random() * 100 + 'vw'; p.style.background = colors[i % colors.length];
@@ -228,7 +275,7 @@
     closePops();
     var pop = document.createElement('div'); pop.className = 'menu-pop'; pop.style.width = '250px';
     pop.innerHTML = '<div class="mp-head"><span class="who">' + TM.avatar(u, 'md') + '<span><b style="display:block">' + esc(u.nickname) + '</b><small>' + esc(u.levelIcon + ' ' + u.levelName) + ' · ' + TM.num(u.points) + ' 마음씨</small></span></span></div>' +
-      '<a href="/my/">🏠 마이페이지</a><a href="/my/#checkins">🌤️ 마음 날씨 기록</a><a href="/my/#badges">🏅 내 뱃지</a><a href="/my/#bookings">🎟️ 예약 내역</a><a href="/ranking/">🏆 랭킹</a>' +
+      '<a href="/my/">🏠 마이페이지</a><a href="/my/#report">📊 이달의 마음 리포트</a><a href="/my/#checkins">🌤️ 마음 날씨 기록</a><a href="/my/#badges">🏅 내 뱃지</a><a href="/lounge/capsule/">🫙 캡슐 도감</a><a href="/my/#lounge">💌 보낸 편지·테스트</a><a href="/my/#bookings">🎟️ 예약 내역</a>' +
       (u.role === 'admin' || u.role === 'staff' ? '<a href="/admin/">🛠️ 관리자</a>' : '') + '<a href="/my/#settings">⚙️ 설정</a><button id="logout">↩️ 로그아웃</button>';
     host.appendChild(pop);
     pop.querySelector('#logout').onclick = function () { TM.api('/api/auth/logout', { body: {} }).then(function () { location.href = '/'; }); };
@@ -253,6 +300,16 @@
     TM.$$('.nav a, .tabbar a').forEach(function (a) { var h = a.getAttribute('href'); if (h !== '/' ? path.indexOf(h) === 0 : path === '/') a.classList.add('on'); });
     if (!/^\/admin/.test(path)) loadMe(); else TM._res({ user: null });
     try { var pend = sessionStorage.getItem('tm_reward'); if (pend) { sessionStorage.removeItem('tm_reward'); setTimeout(function () { TM.reward(JSON.parse(pend)); }, 900); } } catch (x) {}
+    var hd = $('.page-hd');
+    if (hd && !hd.hasAttribute('data-plain')) {
+      if (!hd.querySelector('.blobs')) hd.insertAdjacentHTML('afterbegin', '<div class="blobs"><i></i><i></i><i></i></div>');
+      if (!hd.querySelector('.deco')) {
+        var DECO = { '/classes': ['sage', 'smile'], '/rest': ['sky', 'calm'], '/test': ['lilac', 'wow'], '/challenges': ['sun', 'smile'], '/ranking': ['sun', 'wow'], '/guide': ['mint', 'smile'], '/my': ['peach', 'smile'], '/about': ['lilac', 'smile'], '/business': ['sky', 'smile'], '/host': ['mint', 'smile'], '/contact': ['peach', 'smile'], '/help': ['sky', 'calm'] };
+        var key = Object.keys(DECO).filter(function (k) { return path.indexOf(k) === 0; })[0];
+        if (key) hd.querySelector('.wrap').insertAdjacentHTML('beforeend', '<div class="deco">' + TM.mong(DECO[key][0], DECO[key][1], 'bob') + '</div>');
+      }
+    }
+    TM.$$('[data-mong]').forEach(function (el) { el.innerHTML = TM.mong(el.getAttribute('data-mong'), el.getAttribute('data-mood') || 'smile', el.getAttribute('data-anim') || 'bob'); });
     TM.$$('[data-share]').forEach(function (b) { b.addEventListener('click', function () { TM.share(b.getAttribute('data-share-title'), b.getAttribute('data-share-text'), b.getAttribute('data-share')); }); });
   });
 
@@ -268,12 +325,13 @@
   };
   /* 공용 표시 도우미 */
   var esc2 = esc;
-  var W = { sunny: ['☀️', '맑음', '#F6C76B'], partly: ['🌤️', '구름 조금', '#F3DE9A'], fog: ['🌫️', '안개', '#C9D3CF'], cloudy: ['☁️', '흐림', '#AEB9C4'], rain: ['🌧️', '비', '#7FA3C9'], storm: ['⛈️', '천둥', '#6E6A93'] };
+  var W = { sunny: ['☀️', '맑음', '#FFD36E'], partly: ['🌤️', '구름 조금', '#FFE6A8'], fog: ['🌫️', '안개', '#D9DCEB'], cloudy: ['☁️', '흐림', '#B9C4DE'], rain: ['🌧️', '비', '#9CC3FF'], storm: ['⛈️', '천둥', '#A99BE8'] };
   TM.WEATHER = W;
-  var BOARD = TM.BOARDS = { free: '쉼터', review: '클래스 후기', tip: '쉼 노하우', meet: '함께해요', qna: '궁금해요', line: '오늘의 한 줄', notice: '공지' };
+  var BOARD = TM.BOARDS = { free: '쉼터', line: '오늘의 한 줄', diary: '명상 일기', review: '클래스 후기', tip: '쉼 노하우', meet: '함께해요', qna: '궁금해요', notice: '공지' };
+  TM.priceOf = function (c) { if (!c.price) return '무료'; return TM.won(c.price) + (c.unit === 'team' ? ' <small>/ ' + (c.team_size || 2) + '인 1팀</small>' : ''); };
 
   TM.sessionCard = function (s) {
-    return '<a class="sess" href="/classes/view/?id=' + s.id + '&s=' + s.session_id + '" data-track="sess:' + s.id + '"><span class="em c-' + esc2(s.color) + '">' + esc2(s.emoji) + '</span><span style="min-width:0"><span class="when">' + TM.when(s.starts_at) + '</span><h4>' + esc2(s.title) + '</h4><span class="meta">' + esc2(s.area) + ' · ' + TM.won(s.price) + ' · ' + (s.left > 0 ? (s.left <= 3 ? '<b style="color:#D9534F">' + s.left + '자리 남음</b>' : s.left + '자리') : '마감') + '</span></span></a>';
+    return '<a class="sess" href="/classes/view/?id=' + s.id + '&s=' + s.session_id + '" data-track="sess:' + s.id + '"><span class="em c-' + esc2(s.color) + '">' + esc2(s.emoji) + '</span><span style="min-width:0"><span class="when">' + TM.when(s.starts_at) + '</span><h4>' + esc2(s.title) + '</h4><span class="meta">' + esc2(s.area) + ' · ' + (s.price ? TM.won(s.price) + (s.unit === 'team' ? '/팀' : '') : '무료') + ' · ' + (s.left > 0 ? (s.left <= 3 ? '<b style="color:#E5484D">' + s.left + (s.unit === 'team' ? '팀' : '자리') + ' 남음</b>' : s.left + (s.unit === 'team' ? '팀' : '자리')) : '마감') + '</span></span></a>';
   };
   TM.skyBar = function (weather) {
     var tot = weather.reduce(function (a, w) { return a + w.n; }, 0);

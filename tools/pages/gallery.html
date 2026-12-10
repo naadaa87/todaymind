@@ -1,0 +1,31 @@
+<section class="page-hd" style="background:linear-gradient(180deg,#fff,#FFF6FA)">
+  <div class="blobs"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <span class="eyebrow">🖼️ ROOM 5 · 마음 무늬 갤러리</span>
+    <h1>오늘의 마음을 무늬로</h1>
+    <p>마음 날씨와 몸의 배터리, 지금 느끼는 감정을 고르면 세상에 하나뿐인 무늬가 그려져요. 마음에 들면 갤러리에 걸어 두세요.</p>
+    <div class="deco" data-mong="rose"></div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap detail" style="grid-template-columns:1fr 400px">
+    <div class="card pad-l">
+      <div class="field"><label>마음 날씨</label><div class="weathers" id="g-w"></div></div>
+      <div class="field"><label for="g-e">몸의 배터리 <span class="muted" id="g-ev"></span></label><input type="range" class="range" id="g-e" min="1" max="5" value="3"></div>
+      <div class="field"><label>지금 느끼는 감정 <span class="muted" style="font-weight:600">(세 개까지)</span></label><div class="chips" id="g-tags"></div></div>
+      <div class="field"><label for="g-title">작품 제목</label><input class="inp" id="g-title" maxlength="20" placeholder="예) 비 온 뒤 맑음"></div>
+      <div class="row"><button class="btn ghost" id="g-redo">🎲 다시 그리기</button><button class="btn" id="g-save" data-track="gallery:save">갤러리에 걸기</button><button class="btn soft" id="g-png">이미지 저장</button></div>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">하루에 한 작품을 걸면 마음씨 10을 드려요. 같은 재료라도 '다시 그리기'를 누르면 다른 무늬가 나와요.</p>
+    </div>
+    <aside class="sticky"><div class="artbox" id="g-art"></div><p class="center muted" style="font-size:13px;margin-top:10px" id="g-cap"></p></aside>
+  </div>
+</section>
+
+<section class="sec tight" style="padding-bottom:72px">
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;margin-bottom:16px"><h2 style="font-size:26px;font-weight:850">갤러리</h2><div class="seg" id="g-sort"><button data-s="new" class="on">최신</button><button data-s="hot">하트 많은</button><button data-s="mine">내 작품</button></div></div>
+    <div class="frames" id="g-list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    <div class="center" style="margin-top:22px"><button class="btn ghost hide" id="g-more">더 보기</button></div>
+  </div>
+</section>

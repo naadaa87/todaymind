@@ -56,8 +56,11 @@
       '<div class="card"><h3>이것만 조심해요</h3><p style="margin-top:10px;color:var(--ink2)">' + esc(t.care) + '</p><p style="margin-top:14px;font-size:14px"><b>잘 맞는 짝</b> ' + m.emoji + ' ' + esc(m.name) + '<br><span class="muted">' + esc(t.matchWhy) + '</span></p></div></div>' +
       (second && types[second] && second !== key ? '<p class="center muted" style="margin-top:14px">두 번째로 가까운 유형은 ' + types[second].emoji + ' ' + esc(types[second].name) + '이에요.</p>' : '') +
       '<div class="card" style="margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>추천 클래스</b><p class="muted" style="font-size:14px">' + esc(CLS[t.cls] || '') + '처럼 ' + esc(t.name) + '에게 잘 맞는 클래스를 모았어요.</p></div><a class="btn sm" href="/classes/?category=' + t.cls + '" data-track="test:to-class">클래스 보기</a><a class="btn sm ghost" href="' + TOOL[key][0] + '">' + esc(TOOL[key][1]) + '</a></div>' +
+      '<div class="card" style="margin-top:12px"><b>어울리는 명상</b><div class="medlist" id="t-med" style="margin-top:10px"></div></div>' +
       '<div class="row" style="justify-content:center;margin-top:24px">' + (isShared ? '<a class="btn" href="/test/" data-track="test:shared-start">나도 해 보기</a>' : '<button class="btn" id="share">결과 공유하기</button><a class="btn ghost" href="/test/">다시 하기</a>') + '</div>' +
       '<div class="center" style="margin-top:20px;font-size:28px">' + Object.keys(types).map(function (k) { return '<a href="/test/r/' + k + '/" title="' + esc(types[k].name) + '" style="opacity:' + (k === key ? 1 : 0.35) + ';margin:0 4px">' + types[k].emoji + '</a>'; }).join('') + '</div>';
+    var MED = { moon: ['bodyscan', 'sleep'], sound: ['letgo', 'commute'], wind: ['walk', 'wake'], chat: ['together', 'someone'], hand: ['focus', 'intention'], forest: ['walk', 'shoulder'] };
+    TM.data('meditations').then(function (md) { var el = $('#t-med'); if (!el) return; el.innerHTML = (MED[key] || []).map(function (id) { var x = md.items.filter(function (i) { return i.id === id; })[0]; return x ? TM.medCard(x) : ''; }).join(''); });
     var s = $('#share'); if (s) s.onclick = function () { TM.share('나의 쉼 유형은 ' + t.name, t.emoji + ' ' + t.short + ' 나에게 맞는 쉼은 뭘까?', url); };
     if (!isShared) TM.confetti();
   }

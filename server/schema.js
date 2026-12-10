@@ -1,7 +1,7 @@
 // D1 테이블 정의와 첫 실행 시 기본 데이터
 import { kst, addDays, today } from './util.js';
 
-export const SCHEMA_VERSION = '3';
+export const SCHEMA_VERSION = '4';
 
 const DDL = [
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`,
@@ -36,7 +36,8 @@ const DDL = [
     id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, category TEXT, title TEXT NOT NULL, summary TEXT, description TEXT,
     leader TEXT, leader_intro TEXT, area TEXT, place TEXT, address TEXT, price INTEGER NOT NULL DEFAULT 0, capacity INTEGER NOT NULL DEFAULT 10,
     duration INTEGER NOT NULL DEFAULT 90, emoji TEXT, color TEXT, includes TEXT, notice TEXT, lang TEXT DEFAULT 'ko', first_ok INTEGER NOT NULL DEFAULT 1,
-    recur TEXT, status TEXT NOT NULL DEFAULT 'open', sort INTEGER NOT NULL DEFAULT 0, created_at INTEGER)`,
+    recur TEXT, status TEXT NOT NULL DEFAULT 'open', sort INTEGER NOT NULL DEFAULT 0, created_at INTEGER,
+    unit TEXT NOT NULL DEFAULT 'person', team_size INTEGER NOT NULL DEFAULT 1)`,
   `CREATE TABLE IF NOT EXISTS class_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, class_id INTEGER NOT NULL, starts_at TEXT NOT NULL, capacity INTEGER, status TEXT NOT NULL DEFAULT 'open', UNIQUE(class_id, starts_at))`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_time ON class_sessions(starts_at)`,
   `CREATE TABLE IF NOT EXISTS bookings (
@@ -49,10 +50,10 @@ const DDL = [
     id INTEGER PRIMARY KEY AUTOINCREMENT, board TEXT NOT NULL, user_id INTEGER NOT NULL, title TEXT, body TEXT NOT NULL, class_id INTEGER,
     todak_count INTEGER NOT NULL DEFAULT 0, comment_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'visible', pinned INTEGER NOT NULL DEFAULT 0, flagged INTEGER NOT NULL DEFAULT 0,
-    created_at INTEGER NOT NULL, updated_at INTEGER)`,
+    created_at INTEGER NOT NULL, updated_at INTEGER, anon INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_posts_board ON posts(board, status, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id)`,
-  `CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, user_id INTEGER NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'visible', flagged INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, user_id INTEGER NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'visible', flagged INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, anon INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id)`,
   `CREATE TABLE IF NOT EXISTS todaks (post_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER, PRIMARY KEY(post_id, user_id))`,
   `CREATE INDEX IF NOT EXISTS idx_todaks_user ON todaks(user_id, created_at)`,
@@ -68,6 +69,42 @@ const DDL = [
     value INTEGER, scroll INTEGER, landing INTEGER DEFAULT 0, new_visitor INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_events_day ON events(day, type)`,
   `CREATE INDEX IF NOT EXISTS idx_events_sid ON events(sid)`,
+  // v4: 마음 전시관
+  `CREATE TABLE IF NOT EXISTS letters (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, user_id INTEGER NOT NULL, to_name TEXT, from_name TEXT, flowers TEXT, wrap TEXT, message TEXT,
+    opens INTEGER NOT NULL DEFAULT 0, first_open INTEGER, status TEXT NOT NULL DEFAULT 'visible', created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_letters_user ON letters(user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS postits (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL, color TEXT, anon INTEGER NOT NULL DEFAULT 1,
+    hearts INTEGER NOT NULL DEFAULT 0, theme TEXT, status TEXT NOT NULL DEFAULT 'visible', created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_postits ON postits(status, theme, id)`,
+  `CREATE TABLE IF NOT EXISTS postit_hearts (postit_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER, PRIMARY KEY(postit_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS capsules (user_id INTEGER NOT NULL, item TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 1, first_at INTEGER, PRIMARY KEY(user_id, item))`,
+  `CREATE TABLE IF NOT EXISTS capsule_pulls (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, item TEXT NOT NULL, dup INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_pulls_user ON capsule_pulls(user_id, day)`,
+  `CREATE TABLE IF NOT EXISTS pairs (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, user_id INTEGER, a_name TEXT, rel TEXT, a_answers TEXT, a_values TEXT,
+    b_name TEXT, b_user_id INTEGER, b_guess TEXT, b_answers TEXT, b_values TEXT, ip_hash TEXT, created_at INTEGER NOT NULL, done_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS idx_pairs_user ON pairs(user_id)`,
+  `CREATE TABLE IF NOT EXISTS arts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT, params TEXT NOT NULL, hearts INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'visible', created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS art_hearts (art_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER, PRIMARY KEY(art_id, user_id))`,
+];
+
+// 이미 운영 중인 DB에 새 열을 더함 (이미 있으면 건너뜀)
+const ALTERS = [
+  "ALTER TABLE posts ADD COLUMN anon INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE comments ADD COLUMN anon INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE classes ADD COLUMN unit TEXT NOT NULL DEFAULT 'person'",
+  "ALTER TABLE classes ADD COLUMN team_size INTEGER NOT NULL DEFAULT 1",
+];
+
+const DUO = [
+  { kind: 'duo', category: 'sound', title: '둘이 듣는 사운드 쉼', emoji: '👫', color: 'lilac', price: 50000, unit: 'team', team_size: 2, capacity: 8, duration: 80,
+    area: '홍대', place: '쏘플파티룸 (지점은 확정 후 안내)', summary: '연인, 친구, 가족과 나란히 누워 듣는 80분. 둘만의 매트에서 쉬어 가요.',
+    description: '두 사람이 한 매트를 나눠 쓰는 프라이빗 구성이에요. 처음 15분은 둘이 숨을 맞추고, 40분은 싱잉볼 소리 속에서 쉬고, 마지막 25분은 질문 카드 세 장으로 서로에게 오늘의 마음을 물어요. 끝나면 두 사람의 우리 사이 카드를 인쇄해 드려요.',
+    includes: '2인 매트, 담요, 질문 카드, 우리 사이 카드 인쇄', notice: '2인 1팀 가격이에요. 예약할 때 팀 수를 골라 주세요.', recur: { dows: [5], time: '20:00' }, sort: 0 },
+  { kind: 'duo', category: 'talk', title: '우리 사이 대화 살롱', emoji: '🗝️', color: 'peach', price: 60000, unit: 'team', team_size: 2, capacity: 6, duration: 90,
+    area: '신촌', place: '레스텔 신촌', summary: '미션 카드를 하나씩 열며 서로를 알아 가는 2인 대화 체험.',
+    description: '방탈출처럼 단계별 미션을 하나씩 열어 가며 가치관, 추억, 요즘 마음을 이야기해요. 진행자는 처음 안내만 하고 두 사람만의 시간을 지켜 드려요. 마지막 방에서는 서로에게 쓴 편지를 바꿔 읽어요.',
+    includes: '미션 키트, 편지지, 따뜻한 음료', notice: '2인 1팀 가격이에요. 연인, 친구, 가족 누구와 와도 좋아요.', recur: { dows: [6], time: '14:00' }, sort: 0 },
 ];
 
 const CLASSES = [
@@ -120,6 +157,7 @@ const CHALLENGES = [
   { slug: 'walk-20', title: '하루 20분 걷기', emoji: '👟', color: 'sage', days: 14, points: 200, summary: '목적지 없이 20분, 천천히 걸어요.', how: '출퇴근길 한 정거장 먼저 내려 걸어도 좋아요.' },
   { slug: 'sns-pause', title: '디지털 쉼표', emoji: '🔕', color: 'sky', days: 3, points: 80, summary: 'SNS 앱은 하루 1시간까지만.', how: '앱 사용 시간 제한을 걸어 두면 쉬워요.' },
   { slug: 'weather-21', title: '마음 날씨 21일', emoji: '🌤️', color: 'mint', days: 21, points: 300, summary: '3주 동안 매일 마음 날씨를 남겨요.', how: '마음 날씨를 기록하면 자동으로 인증돼요.' },
+  { slug: 'meditate-7', title: '하루 한 번 명상 7일', emoji: '🧘', color: 'lilac', days: 7, points: 150, summary: '짧아도 좋아요. 매일 한 번, 명상을 끝까지 들어요.', how: '명상을 끝까지 마치면 자동으로 인증돼요.' },
 ];
 
 function lastFridays(fromDay, months = 3) {
@@ -149,9 +187,36 @@ async function init(db) {
     if (row && JSON.parse(row.value) === SCHEMA_VERSION) return;
   } catch { /* 처음 실행 */ }
   await db.batch(DDL.map((s) => db.prepare(s)));
+  for (const a of ALTERS) { try { await db.prepare(a).run(); } catch { /* 이미 있음 */ } }
   await seed(db);
+  await seedV4(db);
   await db.prepare("INSERT INTO settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
     .bind(JSON.stringify(SCHEMA_VERSION)).run();
+}
+
+async function insertClass(db, c, now) {
+  const r = await db.prepare(`INSERT INTO classes (kind, category, title, summary, description, leader, leader_intro, area, place, price, capacity, duration, emoji, color, includes, notice, lang, recur, status, sort, created_at, unit, team_size)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(
+    c.kind, c.category, c.title, c.summary, c.description, '오늘마음 진행팀', '진행자는 클래스 확정 안내와 함께 소개해 드립니다.',
+    c.area, c.place, c.price, c.capacity, c.duration, c.emoji, c.color, c.includes, c.notice, c.lang || 'ko',
+    c.recur ? JSON.stringify(c.recur) : null, c.status || 'open', c.sort, now, c.unit || 'person', c.team_size || 1).run();
+  return r.meta.last_row_id;
+}
+
+// v4에서 새로 생긴 기본 데이터 (기존 DB에도 한 번만 추가)
+async function seedV4(db) {
+  const now = Date.now();
+  for (const c of DUO) {
+    const has = await db.prepare('SELECT 1 FROM classes WHERE title = ?').bind(c.title).first();
+    if (!has) await insertClass(db, c, now);
+  }
+  for (const [i, c] of CHALLENGES.entries()) {
+    await db.prepare('INSERT OR IGNORE INTO challenges (slug, title, summary, how, days, points, emoji, color, sort) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(c.slug, c.title, c.summary, c.how, c.days, c.points, c.emoji, c.color, i).run();
+  }
+  const wall = await db.prepare("SELECT 1 FROM settings WHERE key = 'wall'").first();
+  if (!wall) await db.prepare("INSERT INTO settings (key, value) VALUES ('wall', ?)").bind(JSON.stringify({ id: '2026-winter', title: '올해의 나에게, 한마디', desc: '한 해를 지나온 나에게, 또는 누군가에게 짧은 응원을 남겨 주세요. 포스트잇은 이름 없이 붙어요.' })).run();
+  await fillRecurring(db, true);
 }
 
 async function seed(db) {
@@ -160,12 +225,7 @@ async function seed(db) {
   if (!hasClass.n) {
     const t = today();
     for (const c of CLASSES) {
-      const r = await db.prepare(`INSERT INTO classes (kind, category, title, summary, description, leader, leader_intro, area, place, price, capacity, duration, emoji, color, includes, notice, lang, recur, status, sort, created_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(
-        c.kind, c.category, c.title, c.summary, c.description, '오늘마음 진행팀', '진행자는 클래스 확정 안내와 함께 소개해 드립니다.',
-        c.area, c.place, c.price, c.capacity, c.duration, c.emoji, c.color, c.includes, c.notice, c.lang || 'ko',
-        c.recur ? JSON.stringify(c.recur) : null, c.status || 'open', c.sort, now).run();
-      const id = r.meta.last_row_id;
+      const id = await insertClass(db, c, now);
       let dates = [];
       if (c.oneoff === 'lastFri') dates = lastFridays(t).map((d) => d + 'T19:30');
       if (c.oneoff === 'program') {

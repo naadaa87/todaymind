@@ -1,6 +1,6 @@
 (function () {
   var $ = TM.$, esc = TM.esc;
-  var KIND = { oneday: '원데이', program: '4주 프로그램', open: '오픈 나이트', meetup: '모임', online: '온라인', retreat: '리트릿' };
+  var KIND = { duo: '둘이 함께', oneday: '원데이', program: '4주 프로그램', open: '오픈 나이트', meetup: '모임', online: '온라인', retreat: '리트릿' };
   TM.KIND = KIND;
   var state = { kind: '', category: '', area: '', free: false, day: '' };
   var qs = new URLSearchParams(location.search);
@@ -46,10 +46,10 @@
     var s = (c.sessions || []).filter(function (x) { return !day || x.startsAt.slice(0, 10) === day; })[0];
     var left = s ? s.left : null;
     return '<a class="cls" href="/classes/view/?id=' + c.id + (s ? '&s=' + s.id : '') + '" data-track="class:' + c.id + '">' +
-      '<div class="cls-top c-' + esc(c.color) + '"><span class="tag">' + esc(KIND[c.kind] || '') + (c.lang === 'en' ? ' · English' : '') + '</span>' + (left != null && left <= 3 && left > 0 ? '<span class="tag warn left">' + left + '자리 남음</span>' : '') + esc(c.emoji) + '</div>' +
+      '<div class="cls-top c-' + esc(c.color) + '"><span class="tag">' + esc(KIND[c.kind] || '') + (c.lang === 'en' ? ' · English' : '') + '</span>' + (left != null && left <= 3 && left > 0 ? '<span class="tag warn left">' + left + (c.unit === 'team' ? '팀' : '자리') + ' 남음</span>' : '') + esc(c.emoji) + '</div>' +
       '<div class="cls-body"><div class="meta"><span>📍 ' + esc(c.area) + '</span><span>⏱ ' + (c.duration >= 120 ? (c.duration / 60) + '시간' : c.duration + '분') + '</span>' + (c.first_ok ? '<span>🌱 처음이어도 좋아요</span>' : '') + '</div>' +
       '<h3>' + esc(c.title) + '</h3><p class="sum">' + esc(c.summary) + '</p>' +
-      '<div class="foot"><span class="price ' + (c.price ? '' : 'free') + '">' + TM.won(c.price) + '</span><span class="next">' + (c.status === 'soon' ? '오픈 예정' : s ? TM.when(s.startsAt) : '일정 준비 중') + '</span></div></div></a>';
+      '<div class="foot"><span class="price ' + (c.price ? '' : 'free') + '">' + TM.priceOf(c) + '</span><span class="next">' + (c.status === 'soon' ? '오픈 예정' : s ? TM.when(s.startsAt) : '일정 준비 중') + '</span></div></div></a>';
   };
   function render() {
     renderDates();

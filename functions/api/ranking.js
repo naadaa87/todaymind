@@ -7,6 +7,7 @@ const KINDS = {
   points: { label: '마음씨', unit: '점' },
   todak: { label: '응원왕', unit: '번 토닥' },
   checkin: { label: '기록왕', unit: '일 기록' },
+  meditate: { label: '명상가', unit: '번 명상' },
   story: { label: '이야기꾼', unit: '개 글·댓글' },
 };
 
@@ -17,10 +18,11 @@ function sqlFor(kind, period, since) {
     return [`SELECT u.id, u.nickname, u.avatar, u.points, u.role, SUM(l.points) AS v FROM points_ledger l JOIN users u ON u.id = l.user_id WHERE ${pub} AND l.created_at >= ? GROUP BY u.id HAVING v > 0`, [since]];
   }
   if (kind === 'todak') return [`SELECT u.id, u.nickname, u.avatar, u.points, u.role, COUNT(*) AS v FROM todaks t JOIN users u ON u.id = t.user_id WHERE ${pub} AND t.created_at >= ? GROUP BY u.id`, [since]];
+  if (kind === 'meditate') return [`SELECT u.id, u.nickname, u.avatar, u.points, u.role, COUNT(*) AS v FROM activities a JOIN users u ON u.id = a.user_id WHERE ${pub} AND a.type = 'meditate' AND a.created_at >= ? GROUP BY u.id`, [since]];
   if (kind === 'checkin') return [`SELECT u.id, u.nickname, u.avatar, u.points, u.role, COUNT(*) AS v FROM checkins c JOIN users u ON u.id = c.user_id WHERE ${pub} AND c.created_at >= ? GROUP BY u.id`, [since]];
   return [`SELECT u.id, u.nickname, u.avatar, u.points, u.role, SUM(n) AS v FROM (
-      SELECT user_id, COUNT(*) AS n FROM posts WHERE status = 'visible' AND board != 'notice' AND created_at >= ? GROUP BY user_id
-      UNION ALL SELECT user_id, COUNT(*) AS n FROM comments WHERE status = 'visible' AND created_at >= ? GROUP BY user_id
+      SELECT user_id, COUNT(*) AS n FROM posts WHERE status = 'visible' AND board != 'notice' AND anon = 0 AND created_at >= ? GROUP BY user_id
+      UNION ALL SELECT user_id, COUNT(*) AS n FROM comments WHERE status = 'visible' AND anon = 0 AND created_at >= ? GROUP BY user_id
     ) x JOIN users u ON u.id = x.user_id WHERE ${pub} GROUP BY u.id`, [since, since]];
 }
 

@@ -36,6 +36,8 @@
       }).catch(function (e) { btn.disabled = false; TM.fail(e); });
     });
   };
+  var preW = new URLSearchParams(location.search).get('w');
+  if (preW && W[preW]) { ck.weather = preW; $('#ck-more').classList.remove('hide'); paint(); }
   TM.ready.then(function (d) {
     if (!d.user || d.user.status !== 'active') return;
     TM.api('/api/rest/checkin').then(function (r) {
@@ -44,87 +46,42 @@
     });
   });
 
-  /* ── 소리 엔진 (Web Audio로 직접 합성) ── */
-  var ctx, master;
-  function audio() {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
-  }
-  function noiseBuffer(type) {
-    var len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), last = 0, b = [0, 0, 0, 0, 0, 0, 0];
-    for (var i = 0; i < len; i++) {
-      var w = Math.random() * 2 - 1;
-      if (type === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
-      else if (type === 'pink') { b[0] = 0.99886 * b[0] + w * 0.0555179; b[1] = 0.99332 * b[1] + w * 0.0750759; b[2] = 0.969 * b[2] + w * 0.153852; b[3] = 0.8665 * b[3] + w * 0.3104856; b[4] = 0.55 * b[4] + w * 0.5329522; b[5] = -0.7616 * b[5] - w * 0.016898; d[i] = (b[0] + b[1] + b[2] + b[3] + b[4] + b[5] + b[6] + w * 0.5362) * 0.11; b[6] = w * 0.115926; }
-      else d[i] = w;
-    }
-    return buf;
-  }
-  function chime(freq, vol, len) {
-    audio(); var t = ctx.currentTime;
-    [1, 2.76, 5.4].forEach(function (m, i) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = freq * m;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol / (i * 2.2 + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 6) / (i + 1));
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + (len || 6));
-    });
-  }
-  TM.chime = chime;
-  var LAYERS = [
-    { k: 'rain', e: '🌧️', n: '빗소리', make: function (out) { var s = ctx.createBufferSource(); s.buffer = noiseBuffer('pink'); s.loop = true; var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000; s.connect(hp); hp.connect(lp); lp.connect(out); s.start(); return [s]; } },
-    { k: 'wave', e: '🌊', n: '파도', make: function (out) { var s = ctx.createBufferSource(); s.buffer = noiseBuffer('brown'); s.loop = true; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; var g = ctx.createGain(); g.gain.value = 0.5; var lfo = ctx.createOscillator(); lfo.frequency.value = 0.09; var lg = ctx.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(g.gain); s.connect(lp); lp.connect(g); g.connect(out); s.start(); lfo.start(); return [s, lfo]; } },
-    { k: 'wind', e: '🍃', n: '바람', make: function (out) { var s = ctx.createBufferSource(); s.buffer = noiseBuffer('white'); s.loop = true; var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = 1.2; var lfo = ctx.createOscillator(); lfo.frequency.value = 0.05; var lg = ctx.createGain(); lg.gain.value = 350; lfo.connect(lg); lg.connect(bp.frequency); var g = ctx.createGain(); g.gain.value = 0.35; s.connect(bp); bp.connect(g); g.connect(out); s.start(); lfo.start(); return [s, lfo]; } },
-    { k: 'stream', e: '💧', n: '시냇물', make: function (out) { var s = ctx.createBufferSource(); s.buffer = noiseBuffer('white'); s.loop = true; var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7; var g = ctx.createGain(); g.gain.value = 0.25; var lfo = ctx.createOscillator(); lfo.frequency.value = 3.1; var lg = ctx.createGain(); lg.gain.value = 0.08; lfo.connect(lg); lg.connect(g.gain); s.connect(bp); bp.connect(g); g.connect(out); s.start(); lfo.start(); return [s, lfo]; } },
-    { k: 'fire', e: '🔥', n: '모닥불', make: function (out) {
-      var s = ctx.createBufferSource(); s.buffer = noiseBuffer('brown'); s.loop = true; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; var g = ctx.createGain(); g.gain.value = 0.6; s.connect(lp); lp.connect(g); g.connect(out); s.start();
-      var crack = ctx.createBufferSource(); crack.buffer = noiseBuffer('white');
-      var timer = { stop: function () { clearTimeout(timer.id); } };
-      (function pop() { if (!ctx) return; var t = ctx.currentTime; var b = ctx.createBufferSource(); b.buffer = crack.buffer; var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500 + Math.random() * 2000; var cg = ctx.createGain(); cg.gain.setValueAtTime(0.0001, t); cg.gain.exponentialRampToValueAtTime(0.4 + Math.random() * 0.5, t + 0.005); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 + Math.random() * 0.05); b.connect(hp); hp.connect(cg); cg.connect(out); b.start(t, Math.random() * 3, 0.1); timer.id = setTimeout(pop, 60 + Math.random() * 500); })();
-      return [s, timer];
-    } },
-    { k: 'bowl', e: '🎐', n: '싱잉볼', make: function (out) {
-      var timer = { stop: function () { clearTimeout(timer.id); } };
-      (function ring() { var t = ctx.currentTime, f = [196, 220, 261.6, 293.7][Math.floor(Math.random() * 4)];
-        [1, 2.76, 5.4, 8.9].forEach(function (m, i) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * m * (1 + (Math.random() - 0.5) * 0.002); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18 / (i * 1.8 + 1), t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 11 / (i * 0.7 + 1)); o.connect(g); g.connect(out); o.start(t); o.stop(t + 12); });
-        timer.id = setTimeout(ring, 9000 + Math.random() * 6000); })();
-      return [timer];
-    } },
-  ];
-  var mix = {}; // k -> {gain, nodes, on, vol}
-  $('#mixer').innerHTML = LAYERS.map(function (l) { return '<div class="layer" data-k="' + l.k + '"><button><span>' + l.e + '</span>' + l.n + '</button><input type="range" class="range" min="0" max="100" value="60" aria-label="' + l.n + ' 소리 크기"></div>'; }).join('');
+  /* ── 소리 풍경 (sound.js 엔진 사용) ── */
+  var S = TM.Sound, chime = S.chime;
+  var mix = {}; // k -> {on, vol, h}
+  $('#mixer').innerHTML = S.layers.map(function (l) { return '<div class="layer" data-k="' + l.k + '"><button><span>' + l.e + '</span>' + l.n + '</button><input type="range" class="range" min="0" max="100" value="60" aria-label="' + l.n + ' 소리 크기"></div>'; }).join('');
   var playing = false, played = 0, playTimer = null, soundSent = false, limit = 1200;
   function setLayer(k, on) {
-    var l = LAYERS.find(function (x) { return x.k === k; }), el = $('.layer[data-k="' + k + '"]');
+    var el = $('.layer[data-k="' + k + '"]');
     var m = mix[k] || (mix[k] = { vol: +el.querySelector('input').value / 100 });
     m.on = on; el.classList.toggle('on', on);
     if (!playing) return;
-    if (on && !m.nodes) { audio(); m.gain = ctx.createGain(); m.gain.gain.value = 0; m.gain.connect(master); m.nodes = l.make(m.gain); m.gain.gain.linearRampToValueAtTime(m.vol, ctx.currentTime + 1.5); }
-    if (!on && m.nodes) { var g = m.gain, ns = m.nodes; g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.8); setTimeout(function () { ns.forEach(function (n) { try { n.stop(); } catch (e) {} }); g.disconnect(); }, 900); m.nodes = null; }
+    if (on && !m.h) m.h = S.start(k, m.vol);
+    if (!on && m.h) { m.h.stop(); m.h = null; }
   }
   TM.$$('.layer').forEach(function (el) {
     var k = el.dataset.k;
     el.querySelector('button').onclick = function () { var on = !(mix[k] && mix[k].on); if (!playing && on) { setLayer(k, true); start(); } else setLayer(k, on); };
-    el.querySelector('input').oninput = function () { var m = mix[k] || (mix[k] = {}); m.vol = this.value / 100; if (m.gain) m.gain.gain.setTargetAtTime(m.vol, ctx.currentTime, 0.2); };
+    el.querySelector('input').oninput = function () { var m = mix[k] || (mix[k] = {}); m.vol = this.value / 100; if (m.h) m.h.setVol(m.vol); };
   });
   function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function start() {
-    audio(); playing = true; limit = +$('#snd-timer').value;
+    S.audio(); playing = true; limit = +$('#snd-timer').value;
     if (!Object.keys(mix).some(function (k) { return mix[k].on; })) { setLayer('rain', true); }
-    Object.keys(mix).forEach(function (k) { if (mix[k].on) { mix[k].on = false; setLayer(k, true); } });
-    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0.9, ctx.currentTime);
+    Object.keys(mix).forEach(function (k) { if (mix[k].on && !mix[k].h) mix[k].h = S.start(k, mix[k].vol); });
+    S.fadeMaster(0.9, 0.2);
     $('#snd-play').textContent = '⏸ 멈춤'; TM.track('sound_play', Object.keys(mix).filter(function (k) { return mix[k].on; }).join('+'));
     var startAt = played;
     clearInterval(playTimer);
     playTimer = setInterval(function () {
       played++; $('#snd-time').textContent = fmt(played) + (limit ? ' / ' + fmt(limit) : '');
       if (played >= 600 && !soundSent) { soundSent = true; TM.ready.then(function (d) { if (d.user) TM.api('/api/rest/activity', { body: { type: 'sound', value: played } }).catch(function () {}); }); }
-      if (limit && played - startAt >= limit) { master.gain.linearRampToValueAtTime(0, ctx.currentTime + 8); setTimeout(stop, 8200); clearInterval(playTimer); }
+      if (limit && played - startAt >= limit) { S.fadeMaster(0, 8); setTimeout(stop, 8200); clearInterval(playTimer); }
     }, 1000);
   }
   function stop() {
     playing = false; clearInterval(playTimer); $('#snd-play').textContent = '▶ 재생';
-    Object.keys(mix).forEach(function (k) { var m = mix[k]; if (m.nodes) { m.nodes.forEach(function (n) { try { n.stop(); } catch (e) {} }); m.gain.disconnect(); m.nodes = null; } });
+    Object.keys(mix).forEach(function (k) { var m = mix[k]; if (m.h) { m.h.stop(0.3); m.h = null; } });
   }
   $('#snd-play').onclick = function () { if (playing) stop(); else start(); };
 
@@ -147,7 +104,7 @@
   }
   $('#br-start').onclick = function () {
     if (brun) return stopBreath(false);
-    audio(); TM.track('breath_start', bmode);
+    S.audio(); TM.track('breath_start', bmode);
     var steps = MODES[bmode].steps, i = 0, startTs = Date.now();
     brun = {};
     $('#br-start').textContent = '그만하기';

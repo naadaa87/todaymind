@@ -1,0 +1,29 @@
+<section class="page-hd" style="background:linear-gradient(180deg,#fff,#FFF6F8)">
+  <div class="blobs"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <span class="eyebrow">💌 ROOM 1 · 마음 꽃다발 편지</span>
+    <h1>좋은 점을 꽃으로 엮어 보내요</h1>
+    <p>그 사람의 좋은 점 세 가지를 꽃으로 고르고 짧은 편지를 붙여요. 받는 사람은 가입하지 않아도 링크로 열어 볼 수 있어요.</p>
+    <div class="deco" data-mong="peach"></div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap detail">
+    <div>
+      <div class="card pad-l">
+        <div class="field"><label for="l-to">1. 누구에게 보낼까요?</label><input class="inp" id="l-to" maxlength="20" placeholder="받는 사람 이름이나 애칭"></div>
+        <div class="field"><label>2. 그 사람의 좋은 점 세 가지를 꽃으로 골라 주세요 <span class="tag accent" id="l-cnt">0 / 3</span></label><div class="flowers" id="l-flowers"></div></div>
+        <div class="field"><label>3. 포장지 색</label><div class="pcolors" id="l-wraps"></div></div>
+        <div class="field"><label for="l-msg">4. 편지</label><textarea class="inp" id="l-msg" maxlength="500" placeholder="고마웠던 순간, 요즘 하고 싶던 말을 편하게 적어 주세요."></textarea><span class="hint"><span id="l-len">0</span> / 500 · 막막하면 <button type="button" class="btn xs ghost" id="l-ex" style="vertical-align:middle">첫 문장 추천받기</button></span></div>
+        <div class="field"><label for="l-from">5. 보내는 사람</label><input class="inp" id="l-from" maxlength="20" placeholder="비워 두면 내 닉네임으로 보내요"></div>
+        <button class="btn lg block" id="l-send" data-track="letter:send">꽃다발 편지 만들기</button>
+        <p class="muted" style="font-size:12.5px;margin-top:10px">편지는 링크를 아는 사람만 볼 수 있어요. 받는 사람이 열면 알림을 보내 드려요. 편지를 보내면 마음씨 10, 오늘 마음 캡슐 뽑기 기회도 하나 더 생겨요.</p>
+      </div>
+    </div>
+    <aside class="sticky">
+      <div class="card" style="background:#FFFDF8"><p class="muted center" style="font-size:13px;font-weight:750;margin-bottom:6px">미리보기</p><div id="l-preview"></div></div>
+      <div class="card" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:6px">내가 보낸 편지</h3><div id="l-mine"><p class="muted" style="font-size:14px">로그인하면 보낸 편지와 읽었는지 여부를 볼 수 있어요.</p></div></div>
+    </aside>
+  </div>
+</section>

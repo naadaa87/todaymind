@@ -1,0 +1,25 @@
+<section class="page-hd" style="background:linear-gradient(180deg,#fff,#FFFBEC)">
+  <div class="blobs"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <span class="eyebrow">🟨 ROOM 2 · 응원의 벽</span>
+    <h1 id="w-title">응원의 벽</h1>
+    <p id="w-desc">누군가에게 짧은 응원을 남겨 주세요.</p>
+    <div class="deco" data-mong="sun"></div>
+  </div>
+</section>
+
+<section class="sec tight">
+  <div class="wrap">
+    <div class="card pad-l" style="max-width:720px;margin:0 auto 26px">
+      <div class="row" style="justify-content:space-between"><h3>포스트잇 한 장 붙이기</h3><span class="tag accent">+5 마음씨 · 캡슐 기회 +1</span></div>
+      <textarea class="inp" id="w-text" maxlength="80" style="min-height:96px;margin-top:12px" placeholder="예) 올해도 버텨 낸 나, 정말 수고했어."></textarea>
+      <div class="row" style="justify-content:space-between;margin-top:12px">
+        <div class="row" style="gap:14px"><div class="pcolors" id="w-colors"></div><label class="switch"><input type="checkbox" id="w-anon" checked> 이름 없이</label></div>
+        <div class="row" style="gap:10px"><span class="muted" style="font-size:13px"><span id="w-len">0</span>/80</span><button class="btn sm" id="w-send" data-track="wall:send">붙이기</button></div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="seg" id="w-sort"><button data-s="new" class="on">최신</button><button data-s="hot">하트 많은</button></div><span class="muted" id="w-total" style="font-size:14px"></span></div>
+    <div class="postits" id="w-list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    <div class="center" style="margin-top:22px"><button class="btn ghost hide" id="w-more">더 보기</button></div>
+  </div>
+</section>

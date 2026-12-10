@@ -18,9 +18,43 @@
       return TM.api('/api/me/summary').then(function (s) {
         var m = me.missions;
         return '<div class="grid g2" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><h3>오늘의 미션</h3><span class="tag accent">모두 하면 +20</span></div>' + m.missions.map(function (x) { return '<a class="mission ' + (x.done ? 'done' : '') + '" href="' + x.link + '"><span class="ck">' + (x.done ? '✓' : '') + '</span><span>' + esc(x.icon + ' ' + x.title) + '</span>' + (x.done ? '' : '<em>하러 가기</em>') + '</a>'; }).join('') + '</div>' +
-          '<div class="card"><h3>나의 기록</h3><div class="stats" style="grid-template-columns:repeat(2,1fr);margin-top:12px"><div class="stat"><small>마음 날씨</small><b>' + s.checkins + '일</b></div><div class="stat"><small>숨 고르기</small><b>' + s.breaths + '번</b></div><div class="stat"><small>모은 뱃지</small><b>' + s.badges + ' / ' + s.badgeTotal + '</b></div><div class="stat"><small>다가오는 예약</small><b>' + s.upcoming + '개</b></div><div class="stat"><small>쓴 글</small><b>' + s.posts + '개</b></div><div class="stat"><small>초대한 친구</small><b>' + s.invites + '명</b></div></div></div></div>' +
+          '<div class="card"><h3>나의 기록</h3><div class="stats" style="grid-template-columns:repeat(2,1fr);margin-top:12px"><div class="stat"><small>마음 날씨</small><b>' + s.checkins + '일</b></div><div class="stat"><small>명상</small><b>' + s.meditates + '번</b></div><div class="stat"><small>숨 고르기</small><b>' + s.breaths + '번</b></div><div class="stat"><small>보낸 편지</small><b>' + s.letters + '통</b></div><div class="stat"><small>캡슐 도감</small><b>' + s.capsules + ' / 36</b></div><div class="stat"><small>모은 뱃지</small><b>' + s.badges + ' / ' + s.badgeTotal + '</b></div><div class="stat"><small>다가오는 예약</small><b>' + s.upcoming + '개</b></div><div class="stat"><small>쓴 글</small><b>' + s.posts + '개</b></div><div class="stat"><small>초대한 친구</small><b>' + s.invites + '명</b></div></div></div></div>' +
           '<div class="card" style="margin-top:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span style="font-size:36px">💌</span><div style="flex:1;min-width:220px"><h3>친구를 초대하면 둘 다 마음씨</h3><p class="muted" style="font-size:14px">내 초대 링크로 친구가 가입하면 나는 +100, 친구는 +50 마음씨를 받아요. 초대 코드 <b>' + esc(me.user.refCode) + '</b></p></div><button class="btn sm" id="invite">초대 링크 복사</button></div>' +
           (me.user.restType ? '' : '<a class="card" href="/test/" style="margin-top:16px;display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,#ECE5FA,#E1ECFA);border:0"><span style="font-size:36px">🧭</span><span><b>아직 쉼 유형을 모르시나요?</b><br><small class="muted">3분 테스트로 나에게 맞는 쉼을 찾으면 +20 마음씨</small></span></a>');
+      });
+    },
+    report: function (month) {
+      month = month || TM.today().slice(0, 7);
+      return Promise.all([TM.api('/api/me/report?month=' + month), TM.data('meditations')]).then(function (r) {
+        var d = r[0], md = r[1];
+        var y = +month.slice(0, 4), mo = +month.slice(5, 7);
+        var prev = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7), next = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
+        var WORD = { sunny: '반짝였던 한 달', partly: '대체로 맑았던 한 달', fog: '조금 흐릿했던 한 달', cloudy: '구름이 많았던 한 달', rain: '비가 잦았던 한 달', storm: '많이 버텨 낸 한 달' };
+        var top = Object.keys(d.weather).sort(function (a, b) { return d.weather[b] - d.weather[a]; })[0];
+        var hard = (d.weather.storm || 0) + (d.weather.rain || 0);
+        var fav = d.favMeditation && md.items.filter(function (x) { return x.id === d.favMeditation; })[0];
+        var maxT = d.tags.length ? d.tags[0].n : 1;
+        PANES._report = { d: d, top: top, word: top ? WORD[top] : '' };
+        var nav = '<div class="row" style="justify-content:space-between;margin-bottom:14px"><button class="btn xs ghost" data-rm="' + prev + '">← ' + (+prev.slice(5)) + '월</button><h2 style="font-size:20px;font-weight:850">' + y + '년 ' + mo + '월의 마음</h2><button class="btn xs ghost" data-rm="' + next + '" ' + (next > TM.today().slice(0, 7) ? 'disabled' : '') + '>' + (+next.slice(5)) + '월 →</button></div>';
+        if (!d.checkins && !d.meditates) return nav + '<div class="empty"><div style="width:96px;margin:0 auto">' + TM.mong('lilac', 'calm', 'bob') + '</div><b>이달의 기록이 아직 없어요</b>마음 날씨를 남기고 명상을 하면, 한 달의 마음을 여기서 모아 보여 드려요.<div class="row" style="justify-content:center;margin-top:14px"><a class="btn sm" href="/rest/#checkin">마음 날씨 남기기</a><a class="btn sm ghost" href="/meditate/">명상하기</a></div></div>';
+        return nav + '<div class="report"><div><div class="rp-hero"><span class="eyebrow">이달의 한 줄</span><div class="word">' + (top ? W[top][0] + ' ' + WORD[top] : '🌿 쉬어 간 한 달') + '</div><p class="muted">마음 날씨 ' + d.checkins + '일 기록' + (d.prevCheckins ? ' · 지난달 ' + d.prevCheckins + '일' : '') + (d.avgEnergy ? ' · 평균 몸의 배터리 ' + Math.round(d.avgEnergy * 20) + '%' : '') + '</p>' +
+          (d.checkins ? TM.skyBar(Object.keys(d.weather).map(function (k) { return { weather: k, n: d.weather[k] }; })) : '') + '</div>' +
+          (d.tags.length ? '<div class="card" style="margin-top:14px"><h3>자주 느낀 마음</h3><div class="tagcloud" style="margin-top:12px">' + d.tags.map(function (t) { return '<span style="font-size:' + (13 + (t.n / maxT) * 10).toFixed(0) + 'px">' + esc(t.t) + ' ' + t.n + '</span>'; }).join('') + '</div></div>' : '') +
+          (hard >= 3 && hard >= d.checkins / 2 ? '<div class="notice-box warn" style="margin-top:14px">이번 달은 비와 천둥이 잦았네요. 혼자 견디기 버거울 땐 <a href="tel:109" style="font-weight:800;text-decoration:underline">109</a>(24시간)나 가까운 사람에게 이야기해 보세요. <a href="/help/" style="text-decoration:underline">도움받을 수 있는 곳</a></div>' : '') +
+          '</div><div><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><small>명상</small><b>' + d.meditates + '번 · ' + d.medMinutes + '분</b></div><div class="stat"><small>숨 고르기</small><b>' + d.breaths + '번</b></div><div class="stat"><small>가장 긴 연속 기록</small><b>🔥 ' + d.bestRun + '일</b></div><div class="stat"><small>이달 받은 마음씨</small><b>' + TM.num(d.points) + '</b></div><div class="stat"><small>보낸 편지</small><b>' + d.letters + '통</b></div><div class="stat"><small>응원 포스트잇</small><b>' + d.postits + '장</b></div><div class="stat"><small>쓴 글</small><b>' + d.posts + '개</b></div><div class="stat"><small>건넨 토닥</small><b>' + d.todaks + '번</b></div></div>' +
+          '<div class="card" style="margin-top:14px"><h3>나의 쉼 리듬</h3><p class="muted" style="font-size:14px;margin-top:6px">' + (d.rhythm === 'night' ? '🌙 주로 밤에 쉬어 갔어요. 잠들기 전 명상이 잘 맞을 거예요.' : d.rhythm === 'morning' ? '☀️ 아침에 쉬는 날이 많았어요. 하루를 여는 명상을 이어 가 보세요.' : '🌤️ 아침과 밤을 고르게 쉬었어요.') + '</p>' + (fav ? '<p style="font-weight:800;font-size:14px;margin:12px 0 8px">가장 많이 들은 명상</p>' + TM.medCard(fav) : '') + '</div>' +
+          '<button class="btn block" id="rp-card" style="margin-top:14px">이달의 마음 카드 저장하기</button></div></div>';
+      });
+    },
+    lounge: function () {
+      return Promise.all([TM.api('/api/lounge/letters'), TM.api('/api/lounge/pairs'), TM.api('/api/lounge/capsule'), TM.api('/api/lounge/gallery?mine=1'), TM.data('lounge')]).then(function (r) {
+        var letters = r[0].items, pairs = r[1].items, cap = r[2], arts = r[3].items, L = r[4];
+        var fl = {}; L.flowers.forEach(function (f) { fl[f.id] = f.e; });
+        var RES = {}; L.results.forEach(function (x) { RES[x.id] = x; });
+        return '<div class="grid g2" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><h3>💌 보낸 마음 편지</h3><a class="btn xs soft" href="/lounge/letter/">편지 쓰기</a></div>' + (letters.length ? letters.slice(0, 10).map(function (x) { return '<div class="list-row"><span style="font-size:20px">' + x.flowers.map(function (f) { return fl[f] || ''; }).join('') + '</span><span><b>' + esc(x.to_name) + '</b><br><small class="muted">' + TM.ago(x.created_at) + '</small></span><span class="r">' + (x.first_open ? '<span class="tag mint">읽음</span>' : '<span class="tag">안 읽음</span>') + '<br><button class="btn xs ghost" style="margin-top:4px" data-lk="' + x.code + '">링크</button></span></div>'; }).join('') : '<p class="muted" style="font-size:14px;margin-top:8px">아직 보낸 편지가 없어요.</p>') + '</div>' +
+          '<div class="card"><div class="row" style="justify-content:space-between"><h3>👫 우리 사이 테스트</h3><a class="btn xs soft" href="/lounge/pair/">만들기</a></div>' + (pairs.length ? pairs.slice(0, 10).map(function (x) { return '<a class="list-row" href="/lounge/pair/?k=' + x.code + '"><span style="font-size:22px">' + (x.doneAt ? (RES[x.type] || {}).e || '👫' : '⏳') + '</span><span><b>' + esc(x.aName) + (x.bName ? ' & ' + esc(x.bName) : '') + '</b><br><small class="muted">' + esc(x.rel) + ' · ' + TM.ago(x.createdAt) + '</small></span><span class="r">' + (x.doneAt ? '<span class="tag mint">앎 ' + x.know + ' · 닮음 ' + x.similar + '</span>' : '<span class="tag">기다리는 중</span>') + '</span></a>'; }).join('') : '<p class="muted" style="font-size:14px;margin-top:8px">아직 해 본 테스트가 없어요.</p>') + '</div></div>' +
+          '<a class="card" href="/lounge/capsule/" style="display:flex;gap:16px;align-items:center;margin-top:16px;background:linear-gradient(120deg,#F1ECFF,#E2E8FF);border:0"><span style="font-size:36px">🫙</span><span style="flex:1"><b>마음 캡슐 도감 ' + (cap.owned || []).length + ' / ' + L.capsules.length + '</b><br><small class="muted">' + (cap.tickets && cap.tickets.left ? '오늘 ' + cap.tickets.left + '번 더 뽑을 수 있어요' : '내일 또 뽑을 수 있어요') + '</small></span><span class="btn sm">도감 보기</span></a>' +
+          '<h3 style="font-size:17px;font-weight:800;margin:22px 0 10px">내가 건 마음 무늬</h3>' + (arts.length ? '<div class="frames">' + arts.map(function (a) { return TM.frame(a, L.art.palettes); }).join('') + '</div>' : '<div class="empty"><b>아직 건 작품이 없어요</b><a class="btn sm" href="/lounge/gallery/" style="margin-top:10px">마음 무늬 만들기</a></div>');
       });
     },
     checkins: function (month) {
@@ -93,6 +127,14 @@
     },
   };
   function bind(t) {
+    if (t === 'report') {
+      TM.$$('[data-rm]').forEach(function (b) { b.onclick = function () { show('report', b.dataset.rm); }; });
+      var rc = $('#rp-card'); if (rc) rc.onclick = function () {
+        var R = PANES._report, d = R.d;
+        TM.cardPng({ eyebrow: d.month.replace('-', '년 ') + '월 마음 리포트', emoji: R.top ? W[R.top][0] : '🌿', title: R.word || '쉬어 간 한 달', sub: me.user.nickname + '님의 한 달', lines: ['마음 날씨 ' + d.checkins + '일 · 명상 ' + d.meditates + '번', d.tags.length ? '자주 느낀 마음 · ' + d.tags.slice(0, 3).map(function (t) { return t.t; }).join(', ') : '가장 긴 연속 기록 ' + d.bestRun + '일'], file: 'todaymind-report-' + d.month + '.png' });
+      };
+    }
+    if (t === 'lounge') TM.$$('[data-lk]').forEach(function (b) { b.onclick = function () { TM.copy(location.origin + '/lounge/letter/view/?k=' + b.dataset.lk, '링크를 복사했어요'); }; });
     if (t === 'home') { var iv = $('#invite'); if (iv) iv.onclick = function () { TM.copy(location.origin + '/signup/?ref=' + me.user.refCode, '초대 링크를 복사했어요'); }; }
     if (t === 'checkins') {
       TM.$$('[data-m]').forEach(function (b) { b.onclick = function () { show('checkins', b.dataset.m); }; });

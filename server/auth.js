@@ -57,6 +57,15 @@ export function publicUser(u) {
   return { id: u.id, nickname: u.nickname, avatar: avatarOf(u), level: lv.lv, levelName: lv.name, levelIcon: lv.icon, role: u.role };
 }
 
+// 익명 글·댓글 작성자 표시: 같은 글 안에서는 같은 이름, 글이 다르면 다른 이름
+const ANIMALS = [['구름', '☁️', 'sky'], ['별', '⭐', 'sun'], ['고양이', '🐱', 'peach'], ['토끼', '🐰', 'rose'], ['다람쥐', '🐿️', 'sand'], ['수달', '🦦', 'sky'],
+  ['펭귄', '🐧', 'mint'], ['부엉이', '🦉', 'sage'], ['고래', '🐳', 'sky'], ['여우', '🦊', 'peach'], ['양', '🐑', 'lilac'], ['곰', '🐻', 'sand']];
+export function anonUser(uid, pid, isAuthor = false) {
+  const h = (Math.imul(uid | 0, 2654435761) ^ Math.imul((pid | 0) + 7, 40503)) >>> 0;
+  const a = ANIMALS[h % ANIMALS.length];
+  return { id: null, nickname: `익명의 ${a[0]}`, avatar: { emoji: a[1], color: a[2] }, anon: true, isAuthor: !!isAuthor };
+}
+
 export function meUser(u) {
   return {
     ...publicUser(u), email: u.email, provider: u.provider, status: u.status, bio: u.bio, points: u.points,

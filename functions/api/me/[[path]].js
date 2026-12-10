@@ -35,9 +35,12 @@ async function summary(ctx) {
     q("SELECT COUNT(*) AS n FROM bookings WHERE user_id = ? AND status IN ('requested','confirmed')"),
     q('SELECT COUNT(*) AS n FROM challenge_joins WHERE user_id = ? AND completed_at IS NULL'),
     q("SELECT COUNT(*) AS n FROM users WHERE referred_by = ? AND status = 'active'"),
+    q("SELECT COUNT(*) AS n FROM activities WHERE user_id = ? AND type = 'meditate'"),
+    q('SELECT COUNT(*) AS n FROM letters WHERE user_id = ?'),
+    q('SELECT COUNT(*) AS n FROM capsules WHERE user_id = ?'),
   ]);
   const n = (i) => r[i].results[0].n;
-  return json({ ok: true, checkins: n(0), breaths: n(1), posts: n(2), badges: n(3), upcoming: n(4), challenges: n(5), invites: n(6), badgeTotal: BADGES.length });
+  return json({ ok: true, checkins: n(0), breaths: n(1), posts: n(2), badges: n(3), upcoming: n(4), challenges: n(5), invites: n(6), meditates: n(7), letters: n(8), capsules: n(9), badgeTotal: BADGES.length });
 }
 
 async function profile(ctx) {
@@ -121,6 +124,59 @@ async function myChallenges(ctx) {
   return json({ ok: true, items: rows, today: kst().day });
 }
 
+// 월간 마음 리포트
+async function report(ctx) {
+  const u = await requireUser(ctx);
+  const db = ctx.env.DB;
+  let month = new URL(ctx.request.url).searchParams.get('month') || kst().day.slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month)) month = kst().day.slice(0, 7);
+  const from = month + '-01';
+  const [y, m] = month.split('-').map(Number);
+  const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const prevMonth = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  const t0 = Date.parse(from + 'T00:00:00+09:00'), t1 = Date.parse(to + 'T23:59:59+09:00');
+  const r = await db.batch([
+    db.prepare('SELECT day, weather, energy, tags FROM checkins WHERE user_id = ? AND day BETWEEN ? AND ? ORDER BY day').bind(u.id, from, to),
+    db.prepare("SELECT type, value, hour FROM activities WHERE user_id = ? AND day BETWEEN ? AND ? AND type IN ('meditate','breath','sound','card')").bind(u.id, from, to),
+    db.prepare('SELECT COUNT(*) AS n FROM letters WHERE user_id = ? AND created_at BETWEEN ? AND ?').bind(u.id, t0, t1),
+    db.prepare('SELECT COUNT(*) AS n FROM postits WHERE user_id = ? AND created_at BETWEEN ? AND ?').bind(u.id, t0, t1),
+    db.prepare("SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND status != 'deleted' AND created_at BETWEEN ? AND ?").bind(u.id, t0, t1),
+    db.prepare('SELECT COUNT(*) AS n FROM todaks WHERE user_id = ? AND created_at BETWEEN ? AND ?').bind(u.id, t0, t1),
+    db.prepare('SELECT COUNT(*) AS n FROM checkins WHERE user_id = ? AND day LIKE ?').bind(u.id, prevMonth + '%'),
+    db.prepare('SELECT COALESCE(SUM(points),0) AS n FROM points_ledger WHERE user_id = ? AND day BETWEEN ? AND ?').bind(u.id, from, to),
+    db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE user_id = ? AND status = 'attended' AND created_at BETWEEN ? AND ?").bind(u.id, t0 - 60 * 864e5, t1),
+  ]);
+  const ck = r[0].results.map((c) => ({ ...c, tags: JSON.parse(c.tags || '[]') }));
+  const weather = {}, tags = {};
+  let energy = 0, best = 0, run = 0, prev = null;
+  for (const c of ck) {
+    weather[c.weather] = (weather[c.weather] || 0) + 1;
+    energy += c.energy || 0;
+    for (const t of c.tags) tags[t] = (tags[t] || 0) + 1;
+    const d = Date.parse(c.day);
+    run = prev && d - prev === 864e5 ? run + 1 : 1; prev = d; best = Math.max(best, run);
+  }
+  const acts = r[1].results;
+  const med = acts.filter((a) => a.type === 'meditate');
+  const medSec = med.reduce((s2, a) => s2 + (parseInt(String(a.value).split('|')[1], 10) || 0), 0);
+  const favCount = {};
+  for (const a of med) { const id = String(a.value).split('|')[0]; favCount[id] = (favCount[id] || 0) + 1; }
+  const fav = Object.entries(favCount).sort((a, b) => b[1] - a[1])[0];
+  const hours = acts.map((a) => a.hour).filter((h) => h != null);
+  const nightOwl = hours.filter((h) => h >= 22 || h < 4).length, early = hours.filter((h) => h >= 5 && h < 9).length;
+  return json({
+    ok: true, month, from, to, prevMonth,
+    checkins: ck.length, prevCheckins: r[6].results[0].n, bestRun: best,
+    weather, avgEnergy: ck.length ? Math.round((energy / ck.length) * 10) / 10 : null,
+    tags: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => ({ t, n })),
+    days: ck.map((c) => ({ day: c.day, weather: c.weather })),
+    meditates: med.length, medMinutes: Math.round(medSec / 60), favMeditation: fav ? fav[0] : null,
+    breaths: acts.filter((a) => a.type === 'breath').length, sounds: acts.filter((a) => a.type === 'sound').length, cards: acts.filter((a) => a.type === 'card').length,
+    letters: r[2].results[0].n, postits: r[3].results[0].n, posts: r[4].results[0].n, todaks: r[5].results[0].n, points: r[7].results[0].n, attended: r[8].results[0].n,
+    rhythm: nightOwl > early ? 'night' : early > nightOwl ? 'morning' : 'any',
+  });
+}
+
 async function notifications(ctx) {
   const u = await requireUser(ctx, { allowPending: true });
   const rows = (await ctx.env.DB.prepare('SELECT id, kind, text, link, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 30').bind(u.id).all()).results;
@@ -155,6 +211,12 @@ async function withdraw(ctx) {
     db.prepare("UPDATE posts SET status = 'deleted' WHERE user_id = ?").bind(u.id),
     db.prepare("UPDATE comments SET status = 'deleted' WHERE user_id = ?").bind(u.id),
     db.prepare("UPDATE bookings SET status = 'cancelled', name = NULL, phone = NULL WHERE user_id = ? AND status IN ('requested','confirmed')").bind(u.id),
+    db.prepare("UPDATE letters SET status = 'deleted' WHERE user_id = ?").bind(u.id),
+    db.prepare("UPDATE postits SET status = 'deleted' WHERE user_id = ?").bind(u.id),
+    db.prepare("UPDATE arts SET status = 'deleted' WHERE user_id = ?").bind(u.id),
+    db.prepare('DELETE FROM pairs WHERE user_id = ?').bind(u.id),
+    db.prepare('UPDATE pairs SET b_user_id = NULL WHERE b_user_id = ?').bind(u.id),
+    db.prepare('DELETE FROM capsules WHERE user_id = ?').bind(u.id),
   ]);
   return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie() });
 }
@@ -171,6 +233,7 @@ export const onRequest = (ctx) => route(ctx, [
   ['GET', 'bookings', withDb(bookings)],
   ['GET', 'posts', withDb(myPosts)],
   ['GET', 'checkins', withDb(checkins)],
+  ['GET', 'report', withDb(report)],
   ['GET', 'challenges', withDb(myChallenges)],
   ['GET', 'notifications', withDb(notifications)],
   ['POST', 'notifications/read', withDb(readAll)],

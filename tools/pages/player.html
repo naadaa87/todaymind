@@ -1,0 +1,24 @@
+<section class="player">
+  <a href="/meditate/" class="muted" style="font-weight:750;font-size:14px;display:inline-block;margin-bottom:8px">← 명상 목록</a>
+  <div id="p-head"><span class="tag brand" id="p-theme">명상</span><h1 id="p-title" style="font-size:clamp(22px,3.4vw,28px);font-weight:850;margin:8px 0 4px">불러오는 중…</h1><p class="muted" id="p-desc"></p></div>
+  <div class="p-stage">
+    <div class="glow" id="p-glow"></div>
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pgr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8B7CFF"/><stop offset="1" stop-color="#FF8FA3"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="none" stroke="#EFECFF" stroke-width="3"/><circle id="p-prog" cx="60" cy="60" r="56" fill="none" stroke="url(#pgr)" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86"/></svg>
+    <div class="pm" id="p-mong"></div>
+  </div>
+  <div class="p-cue" id="p-cue">준비되면 재생 버튼을 눌러 주세요</div>
+  <div class="p-time" id="p-time">00:00 / 00:00</div>
+  <div class="p-ctrl">
+    <button class="p-sub" id="p-restart" aria-label="처음부터">↺</button>
+    <button class="p-btn" id="p-play" aria-label="재생" data-track="player:play">▶</button>
+    <button class="p-sub" id="p-skip" aria-label="15초 앞으로">»</button>
+  </div>
+  <div class="p-opts">
+    <label class="switch"><input type="checkbox" id="p-voice"> 음성 안내</label>
+    <label class="switch"><input type="checkbox" id="p-bell" checked> 종소리</label>
+    <label style="font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px">배경 소리 <select id="p-sound"></select></label>
+  </div>
+  <p class="muted" id="p-note" style="font-size:12.5px;margin-top:10px">이어폰을 끼면 더 편하게 들을 수 있어요. 화면을 켜 둔 채로 들어 주세요.</p>
+  <div id="p-end" class="endcard hide"></div>
+  <div style="margin-top:34px;text-align:left"><h3 style="font-size:17px;font-weight:800;margin-bottom:10px">이어서 들어 보세요</h3><div class="medlist" id="p-next"></div></div>
+</section>

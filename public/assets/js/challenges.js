@@ -23,7 +23,7 @@
     TM.$$('[data-join]').forEach(function (b) { b.onclick = function () { act('/api/challenges/' + b.dataset.join + '/join', '참여했어요. 오늘부터 시작해요!'); }; });
     TM.$$('[data-check]').forEach(function (b) { b.onclick = function () { b.disabled = true; act('/api/challenges/' + b.dataset.check + '/check'); }; });
     TM.$$('[data-leave]').forEach(function (b) { b.onclick = function () { TM.confirm('이 챌린지를 그만둘까요? 기록이 사라져요.', '그만두기').then(function (ok) { if (ok) act('/api/challenges/' + b.dataset.leave + '/leave'); }); }; });
-    if (location.hash) { var el = $(location.hash); if (el) { el.scrollIntoView({ block: 'center' }); el.style.boxShadow = '0 0 0 3px rgba(46,125,107,.3)'; } }
+    if (location.hash) { var el = $(location.hash); if (el) { el.scrollIntoView({ block: 'center' }); el.style.boxShadow = '0 0 0 3px rgba(116,100,238,.3)'; } }
   }
   function act(url, msg) {
     TM.ready.then(function (d) {

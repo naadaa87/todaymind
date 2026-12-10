@@ -1,27 +1,29 @@
 // 커뮤니티: 게시판, 글, 댓글, 토닥, 신고
 import { route, json, fail, readJson, clip, int, hasCrisisWords } from '../../../server/util.js';
 import { ready } from '../../../server/schema.js';
-import { currentUser, requireUser, publicUser } from '../../../server/auth.js';
+import { currentUser, requireUser, publicUser, anonUser } from '../../../server/auth.js';
 import { award, rewardOf, notify } from '../../../server/game.js';
 
 export const BOARDS = [
   { id: 'notice', name: '공지', desc: '오늘마음 소식과 안내', icon: '📢', adminOnly: true },
-  { id: 'free', name: '쉼터', desc: '오늘 있었던 일, 쉬어 가는 이야기', icon: '🛋️' },
-  { id: 'line', name: '오늘의 한 줄', desc: '한 줄로 남기는 오늘', icon: '✍️', short: true },
+  { id: 'free', name: '쉼터', desc: '오늘 있었던 일, 쉬어 가는 이야기', icon: '🛋️', anon: true },
+  { id: 'line', name: '오늘의 한 줄', desc: '한 줄로 남기는 오늘', icon: '✍️', short: true, anon: true },
+  { id: 'diary', name: '명상 일기', desc: '명상을 마치고 남기는 지금의 마음', icon: '🧘', short: true, anon: true },
   { id: 'review', name: '클래스 후기', desc: '다녀온 클래스와 모임 이야기', icon: '🎐' },
   { id: 'tip', name: '쉼 노하우', desc: '나만의 쉬는 법, 추천 장소·책·음악', icon: '💡' },
   { id: 'meet', name: '함께해요', desc: '같이 걷기, 같이 앉기 모임 제안', icon: '🤝' },
-  { id: 'qna', name: '궁금해요', desc: '클래스와 서비스에 대한 질문', icon: '❓' },
+  { id: 'qna', name: '궁금해요', desc: '클래스와 서비스에 대한 질문', icon: '❓', anon: true },
 ];
 const BOARD_IDS = BOARDS.map((b) => b.id);
 const AUTHOR = 'u.id AS uid, u.nickname, u.avatar, u.points, u.role, u.status AS ustatus';
-const author = (r) => (r.ustatus === 'deleted' || !r.nickname ? { id: null, nickname: '떠난 회원', avatar: { emoji: '🍂', color: 'sand' }, level: 1, levelIcon: '🌰', levelName: '씨앗' } : publicUser({ id: r.uid, nickname: r.nickname, avatar: r.avatar, points: r.points, role: r.role }));
+const author = (r, pid, isAuthor) => (r.anon ? anonUser(r.uid, pid, isAuthor) : r.ustatus === 'deleted' || !r.nickname ? { id: null, nickname: '떠난 회원', avatar: { emoji: '🍂', color: 'sand' }, level: 1, levelIcon: '🌰', levelName: '씨앗' } : publicUser({ id: r.uid, nickname: r.nickname, avatar: r.avatar, points: r.points, role: r.role }));
+const isShort = (b) => b === 'line' || b === 'diary';
 
 function postOut(r, full = false) {
   return {
-    id: r.id, board: r.board, title: r.title, snippet: full ? undefined : (r.body || '').slice(0, r.board === 'line' ? 200 : 140), body: full ? r.body : undefined,
+    id: r.id, board: r.board, title: r.title, snippet: full ? undefined : (r.body || '').slice(0, isShort(r.board) ? 200 : 140), body: full ? r.body : undefined,
     classId: r.class_id, classTitle: r.class_title || null, todak: r.todak_count, comments: r.comment_count, views: r.views,
-    pinned: !!r.pinned, createdAt: r.created_at, updatedAt: r.updated_at, author: author(r),
+    pinned: !!r.pinned, anon: !!r.anon, createdAt: r.created_at, updatedAt: r.updated_at, author: author(r, r.id, true),
   };
 }
 
@@ -84,11 +86,12 @@ async function create(ctx) {
     if (!classId || !(await db.prepare('SELECT 1 FROM classes WHERE id = ?').bind(classId).first())) return fail('class_required');
   }
   const flagged = hasCrisisWords(`${title || ''} ${body}`) ? 1 : 0;
-  const r = await db.prepare('INSERT INTO posts (board, user_id, title, body, class_id, flagged, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-    .bind(board, u.id, title, body, classId, flagged, Date.now(), Date.now()).run();
+  const anon = def.anon && b.anon ? 1 : 0;
+  const r = await db.prepare('INSERT INTO posts (board, user_id, title, body, class_id, flagged, anon, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(board, u.id, title, body, classId, flagged, anon, Date.now(), Date.now()).run();
   const id = r.meta.last_row_id;
   const awards = [];
-  if (board !== 'notice') awards.push(await award(db, u.id, board === 'line' ? 'line' : 'post', { ref: id }));
+  if (board !== 'notice') awards.push(await award(db, u.id, board === 'line' ? 'line' : board === 'diary' ? 'diary' : 'post', { ref: id }));
   if (board === 'review' && classId) {
     const att = await db.prepare("SELECT 1 FROM bookings WHERE user_id = ? AND class_id = ? AND status = 'attended'").bind(u.id, classId).first();
     if (att) awards.push(await award(db, u.id, 'review', { ref: classId }));
@@ -103,12 +106,12 @@ async function detail(ctx, { id }) {
   const r = await db.prepare(`SELECT p.*, ${AUTHOR}, c.title AS class_title FROM posts p JOIN users u ON u.id = p.user_id LEFT JOIN classes c ON c.id = p.class_id WHERE p.id = ? AND p.status = 'visible'`).bind(pid).first();
   if (!r) return fail('not_found', 404);
   await db.prepare('UPDATE posts SET views = views + 1 WHERE id = ?').bind(pid).run();
-  const comments = (await db.prepare(`SELECT c.id, c.body, c.created_at, c.status, ${AUTHOR} FROM comments c JOIN users u ON u.id = c.user_id WHERE c.post_id = ? AND c.status = 'visible' ORDER BY c.id`).bind(pid).all()).results;
+  const comments = (await db.prepare(`SELECT c.id, c.body, c.created_at, c.status, c.anon, ${AUTHOR} FROM comments c JOIN users u ON u.id = c.user_id WHERE c.post_id = ? AND c.status = 'visible' ORDER BY c.id`).bind(pid).all()).results;
   const me = await currentUser(ctx);
   const myTodak = me ? !!(await db.prepare('SELECT 1 FROM todaks WHERE post_id = ? AND user_id = ?').bind(pid, me.id).first()) : false;
   return json({
-    ok: true, item: { ...postOut(r, true), views: r.views + 1, myTodak, mine: !!(me && me.id === r.uid) },
-    comments: comments.map((c) => ({ id: c.id, body: c.body, createdAt: c.created_at, author: author(c), mine: !!(me && me.id === c.uid) })),
+    ok: true, item: { ...postOut(r, true), views: r.views + 1, myTodak, mine: !!(me && me.id === r.uid), anonOk: !!(BOARDS.find((x) => x.id === r.board) || {}).anon },
+    comments: comments.map((c) => ({ id: c.id, body: c.body, createdAt: c.created_at, author: author(c, pid, c.uid === r.uid && (c.anon || r.anon)), mine: !!(me && me.id === c.uid) })),
   });
 }
 
@@ -122,6 +125,7 @@ async function update(ctx, { id }) {
   const title = def.short ? null : clip(b.title, 80);
   const body = clip(b.body, def.short ? 200 : 5000);
   if ((!def.short && !title) || !body) return fail('body_required');
+  if (def.anon && typeof b.anon === 'boolean') await db.prepare('UPDATE posts SET anon = ? WHERE id = ?').bind(b.anon ? 1 : 0, p.id).run();
   const flagged = hasCrisisWords(`${title || ''} ${body}`) ? 1 : p.flagged;
   await db.prepare('UPDATE posts SET title = ?, body = ?, flagged = ?, updated_at = ? WHERE id = ?').bind(title, body, flagged, Date.now(), p.id).run();
   return json({ ok: true, help: hasCrisisWords(`${title || ''} ${body}`) });
@@ -139,17 +143,18 @@ async function remove(ctx, { id }) {
 async function comment(ctx, { id }) {
   const db = ctx.env.DB;
   const u = await requireUser(ctx);
-  const p = await db.prepare("SELECT id, user_id, title, board FROM posts WHERE id = ? AND status = 'visible'").bind(int(id)).first();
+  const p = await db.prepare("SELECT id, user_id, title, board, anon FROM posts WHERE id = ? AND status = 'visible'").bind(int(id)).first();
   if (!p) return fail('not_found', 404);
   const b = await readJson(ctx.request);
   const body = clip(b.body, 1000);
+  const anon = (BOARDS.find((x) => x.id === p.board) || {}).anon && (b.anon || (p.anon && p.user_id === u.id)) ? 1 : 0;
   if (!body) return fail('body_required');
   const recent = await db.prepare('SELECT COUNT(*) AS n FROM comments WHERE user_id = ? AND created_at > ?').bind(u.id, Date.now() - 864e5).first();
   if (recent.n >= 60) return fail('too_many');
   const flagged = hasCrisisWords(body) ? 1 : 0;
-  const r = await db.prepare('INSERT INTO comments (post_id, user_id, body, flagged, created_at) VALUES (?,?,?,?,?)').bind(p.id, u.id, body, flagged, Date.now()).run();
+  const r = await db.prepare('INSERT INTO comments (post_id, user_id, body, flagged, anon, created_at) VALUES (?,?,?,?,?,?)').bind(p.id, u.id, body, flagged, anon, Date.now()).run();
   await db.prepare("UPDATE posts SET comment_count = (SELECT COUNT(*) FROM comments WHERE post_id = ? AND status = 'visible') WHERE id = ?").bind(p.id, p.id).run();
-  if (p.user_id !== u.id) await notify(db, p.user_id, 'comment', `${u.nickname}님이 '${(p.title || '오늘의 한 줄').slice(0, 20)}'에 댓글을 남겼어요`, `/community/post/?id=${p.id}`);
+  if (p.user_id !== u.id) await notify(db, p.user_id, 'comment', `${anon ? '누군가' : u.nickname + '님'}이 '${(p.title || '내 한 줄').slice(0, 20)}'에 댓글을 남겼어요`, `/community/post/?id=${p.id}`);
   const reward = await rewardOf(db, u.id, [await award(db, u.id, 'comment', { ref: r.meta.last_row_id })]);
   return json({ ok: true, id: r.meta.last_row_id, help: !!flagged, reward });
 }
@@ -183,7 +188,7 @@ async function todak(ctx, { id }) {
     const awards = [await award(db, u.id, 'todak_give', { ref: p.id })];
     const got = await award(db, p.user_id, 'todak_get', { ref: `${p.id}:${u.id}` });
     if (got.points) await rewardOf(db, p.user_id, [got]);
-    if ([1, 10, 20, 50].includes(cnt.n)) await notify(db, p.user_id, 'todak', `'${(p.title || '오늘의 한 줄').slice(0, 20)}'에 토닥이 ${cnt.n}개 모였어요`, `/community/post/?id=${p.id}`);
+    if ([1, 10, 20, 50].includes(cnt.n)) await notify(db, p.user_id, 'todak', `'${(p.title || '내 한 줄').slice(0, 20)}'에 토닥이 ${cnt.n}개 모였어요`, `/community/post/?id=${p.id}`);
     reward = await rewardOf(db, u.id, awards);
   }
   return json({ ok: true, on: !had, count: cnt.n, reward });
