@@ -1,0 +1,13 @@
+<section class="sec tight" style="padding-bottom:72px">
+  <div class="wrap" style="max-width:760px">
+    <h1 style="font-size:28px;font-weight:800" id="w-title">글쓰기</h1>
+    <p class="muted" style="margin:6px 0 22px">편하게 적어 주세요. 개인 연락처나 다른 사람을 알아볼 수 있는 정보는 적지 않는 게 좋아요.</p>
+    <form id="wf" class="card pad-l">
+      <div class="field"><label for="w-board">게시판</label><select class="inp" id="w-board"></select><span class="hint" id="w-bdesc"></span></div>
+      <div class="field hide" id="w-class-f"><label for="w-class">어떤 클래스 후기인가요?</label><select class="inp" id="w-class"><option value="">클래스 고르기</option></select><span class="hint">참석이 확인된 클래스 후기는 마음씨 50을 더 드려요.</span></div>
+      <div class="field" id="w-title-f"><label for="w-t">제목</label><input class="inp" id="w-t" maxlength="80"></div>
+      <div class="field"><label for="w-body">내용</label><textarea class="inp" id="w-body" style="min-height:260px" maxlength="5000"></textarea><span class="hint"><span id="w-n">0</span>자</span></div>
+      <div class="row" style="justify-content:flex-end"><a class="btn ghost" href="/community/">취소</a><button class="btn" id="w-send">올리기</button></div>
+    </form>
+  </div>
+</section>

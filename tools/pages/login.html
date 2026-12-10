@@ -1,0 +1,18 @@
+<div class="auth" id="auth-login">
+  <a class="logo" href="/" style="margin-bottom:24px;display:inline-flex"><span style="font-size:30px">🌿</span></a>
+  <h1>다시 만나서 반가워요</h1>
+  <p class="muted">오늘도 잠깐 쉬어 가요.</p>
+  <div id="auth-msg" style="margin-top:18px"></div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:22px">
+    <a class="btn kakao block" data-oauth="kakao" href="/api/auth/kakao" data-track="login:kakao"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191600" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.7c-.1.3.3.6.6.4l4.4-2.9c.4 0 .9.1 1.3.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 로그인</a>
+    <a class="btn google block" data-oauth="google" href="/api/auth/google" data-track="login:google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글로 로그인</a>
+  </div>
+  <div class="or">또는 이메일로</div>
+  <form id="lf">
+    <div class="field"><label for="l-email">이메일</label><input class="inp" type="email" id="l-email" autocomplete="email" required></div>
+    <div class="field"><label for="l-pw">비밀번호</label><input class="inp" type="password" id="l-pw" autocomplete="current-password" required></div>
+    <button class="btn block" id="l-btn">로그인</button>
+  </form>
+  <p class="muted center" style="font-size:14px;margin-top:20px">아직 회원이 아니라면 <a href="/signup/" id="to-signup" style="color:var(--brand);font-weight:700">가입하기</a></p>
+  <p class="muted center" style="font-size:13px;margin-top:8px">비밀번호를 잊었다면 <a href="/contact/?topic=비밀번호 찾기" style="text-decoration:underline">문의하기</a>로 알려 주세요. 확인 후 임시 비밀번호를 보내 드려요.</p>
+</div>

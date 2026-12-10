@@ -1,0 +1,19 @@
+<div class="auth" id="auth-complete">
+  <div style="font-size:48px">🌱</div>
+  <h1>거의 다 왔어요</h1>
+  <p class="muted">오늘마음에서 쓸 닉네임을 정하고 약관에 동의하면 가입이 끝나요. 바로 마음씨 100을 드려요.</p>
+  <form id="cf" style="margin-top:24px" novalidate>
+    <div class="field"><label for="c-nick">닉네임</label><input class="inp" id="c-nick" maxlength="12" required placeholder="2~12자"><span class="hint" id="nick-hint"></span></div>
+    <div class="field"><label>아바타</label><div class="pick" id="s-pick"></div></div>
+    <div class="field"><label for="s-ref">초대 코드 <small class="muted">(선택)</small></label><input class="inp" id="s-ref" maxlength="10" style="text-transform:uppercase"></div>
+    <div class="card" style="padding:14px 16px;margin-bottom:14px">
+      <label class="check" style="font-weight:700"><input type="checkbox" id="s-all"> 모두 동의해요</label>
+      <label class="check"><input type="checkbox" class="agree" id="s-age" required> [필수] 만 19세 이상이에요</label>
+      <label class="check"><input type="checkbox" class="agree" id="s-terms" required> <span>[필수] <a href="/terms/" target="_blank">이용약관</a>에 동의해요</span></label>
+      <label class="check"><input type="checkbox" class="agree" id="s-priv" required> <span>[필수] <a href="/privacy/" target="_blank">개인정보 수집·이용</a>에 동의해요</span></label>
+      <label class="check"><input type="checkbox" class="agree" id="s-mkt"> [선택] 새 클래스와 이벤트 소식을 받을래요</label>
+    </div>
+    <div id="auth-msg"></div>
+    <button class="btn block" id="c-btn">가입 마치기</button>
+  </form>
+</div>

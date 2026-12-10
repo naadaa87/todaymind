@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my/
+Sitemap: https://todaymind.pages.dev/sitemap.xml

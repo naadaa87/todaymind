@@ -1,0 +1,21 @@
+<section class="page-hd">
+  <div class="wrap">
+    <span class="eyebrow">문의하기</span>
+    <h1>궁금한 점을 남겨 주세요</h1>
+    <p>클래스, 예약, 계정, 제휴 무엇이든 괜찮아요. 확인 후 연락드릴게요.</p>
+  </div>
+</section>
+<section class="sec tight" style="padding-bottom:72px">
+  <div class="wrap" style="max-width:720px">
+    <form class="card pad-l" id="form" data-kind="contact">
+      <input type="text" name="hp" class="sr" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="field"><label>주제</label><select class="inp" name="topic"><option>클래스·예약</option><option>클래스 제안</option><option>계정·로그인</option><option>비밀번호 찾기</option><option>제휴·협업</option><option>오류 신고</option><option>기타</option></select></div>
+      <div class="row2"><div class="field"><label>이름</label><input class="inp" name="name" required maxlength="40"></div><div class="field"><label>연락처</label><input class="inp" name="phone" inputmode="tel" maxlength="20"></div></div>
+      <div class="field"><label>이메일</label><input class="inp" name="email" type="email" maxlength="120"><span class="hint">연락처나 이메일 중 하나는 꼭 적어 주세요. 비밀번호 찾기는 가입한 이메일을 적어 주세요.</span></div>
+      <div class="field"><label>내용</label><textarea class="inp" name="message" maxlength="2000" required></textarea></div>
+      <label class="check"><input type="checkbox" name="agree" required> <span>문의 답변을 위해 이름·연락처·이메일을 수집하고 처리 완료 후 1년간 보관하는 데 동의해요.</span></label>
+      <div id="form-msg"></div>
+      <button class="btn block" style="margin-top:12px">보내기</button>
+    </form>
+  </div>
+</section>

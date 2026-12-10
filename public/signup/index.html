@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가입하기 | 오늘마음</title>
+<meta name="description" content="가입하면 마음씨 100을 드려요. 카카오, 구글, 이메일로 가입할 수 있어요.">
+
+<link rel="canonical" href="https://todaymind.pages.dev/signup/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="오늘마음">
+<meta property="og:title" content="가입하기 | 오늘마음"><meta property="og:description" content="가입하면 마음씨 100을 드려요. 카카오, 구글, 이메일로 가입할 수 있어요.">
+<meta property="og:url" content="https://todaymind.pages.dev/signup/"><meta property="og:image" content="https://todaymind.pages.dev/assets/img/og.png"><meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261211a">
+</head>
+<body>
+<a class="sr" href="#main">본문 바로가기</a>
+<header class="hd"><div class="wrap">
+<a class="logo" href="/" aria-label="오늘마음 홈"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2E7D6B"/><path d="M8.5 19.5a7.5 7.5 0 0 1 15 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="19.5" r="2.6" fill="#F6C76B"/><path d="M10 23.5h12" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/></svg>오늘마음</a>
+<nav class="nav" aria-label="주 메뉴"><a href="/classes/">클래스</a><a href="/rest/">오늘의 쉼</a><a href="/challenges/">챌린지</a><a href="/community/">커뮤니티</a><a href="/ranking/">랭킹</a></nav>
+<div class="hd-right"><div id="hd-user" class="row" style="gap:8px"></div>
+<button class="icon-btn burger" id="burger" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+</div></header>
+<main id="main">
+<div class="auth" id="auth-signup">
+  <h1>오늘마음에 오신 걸 환영해요</h1>
+  <p class="muted">가입하면 바로 <b style="color:var(--accent)">마음씨 100</b>을 드려요. 🌱 새싹 등급부터 시작해요.</p>
+  <div id="ref-note"></div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:22px">
+    <a class="btn kakao block" data-oauth="kakao" href="/api/auth/kakao" data-track="signup:kakao"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191600" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.7c-.1.3.3.6.6.4l4.4-2.9c.4 0 .9.1 1.3.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 3초 만에 시작하기</a>
+    <a class="btn google block" data-oauth="google" href="/api/auth/google" data-track="signup:google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글로 시작하기</a>
+  </div>
+  <div class="or">또는 이메일로 가입</div>
+  <form id="sf" novalidate>
+    <input type="text" name="hp" id="hp" class="sr" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="field"><label for="s-email">이메일</label><input class="inp" type="email" id="s-email" autocomplete="email" required></div>
+    <div class="field"><label for="s-pw">비밀번호</label><input class="inp" type="password" id="s-pw" autocomplete="new-password" required placeholder="영문과 숫자를 섞어 8자 이상"></div>
+    <div class="field"><label for="s-nick">닉네임</label><input class="inp" id="s-nick" maxlength="12" required placeholder="2~12자, 커뮤니티에 보이는 이름"><span class="hint" id="nick-hint"></span></div>
+    <div class="field"><label>아바타</label><div class="pick" id="s-pick"></div></div>
+    <div class="field"><label for="s-ref">초대 코드 <small class="muted">(선택)</small></label><input class="inp" id="s-ref" maxlength="10" style="text-transform:uppercase" placeholder="친구에게 받은 코드가 있다면"></div>
+    <div class="card" style="padding:14px 16px;margin-bottom:14px">
+      <label class="check" style="font-weight:700"><input type="checkbox" id="s-all"> 모두 동의해요</label>
+      <label class="check"><input type="checkbox" class="agree" id="s-age" required> [필수] 만 19세 이상이에요</label>
+      <label class="check"><input type="checkbox" class="agree" id="s-terms" required> <span>[필수] <a href="/terms/" target="_blank">이용약관</a>에 동의해요</span></label>
+      <label class="check"><input type="checkbox" class="agree" id="s-priv" required> <span>[필수] <a href="/privacy/" target="_blank">개인정보 수집·이용</a>에 동의해요</span></label>
+      <label class="check"><input type="checkbox" class="agree" id="s-mkt"> [선택] 새 클래스와 이벤트 소식을 받을래요</label>
+    </div>
+    <div id="auth-msg"></div>
+    <button class="btn block" id="s-btn">가입하고 마음씨 100 받기</button>
+  </form>
+  <p class="muted center" style="font-size:14px;margin-top:20px">이미 회원이라면 <a href="/login/" id="to-login" style="color:var(--brand);font-weight:700">로그인</a></p>
+</div>
+</main>
+<div class="help-strip"><div class="wrap"><b>힘든 마음이 오래 이어진다면 혼자 견디지 마세요.</b><span>자살예방상담전화 <a href="tel:109">109</a> · 정신건강위기상담 <a href="tel:15770199">1577-0199</a> (24시간)</span><a href="/help/">도움받을 수 있는 곳</a></div></div>
+<footer class="ft"><div class="wrap">
+<div class="cols">
+<div><a class="logo" href="/" style="margin-bottom:10px"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2E7D6B"/><path d="M8.5 19.5a7.5 7.5 0 0 1 15 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="19.5" r="2.6" fill="#F6C76B"/><path d="M10 23.5h12" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/></svg>오늘마음</a><p>퇴근 후 90분, 마음이 쉬는 자리.<br>오늘마음은 치료가 아니라 쉼을 다룹니다. 진단이나 치료가 필요하면 전문기관을 안내해 드려요.</p></div>
+<div><h4>둘러보기</h4><a href="/classes/">클래스·모임</a><a href="/rest/">오늘의 쉼</a><a href="/test/">쉼 유형 테스트</a><a href="/challenges/">챌린지</a><a href="/community/">커뮤니티</a></div>
+<div><h4>함께하기</h4><a href="/guide/">등급·뱃지 안내</a><a href="/ranking/">랭킹</a><a href="/business/">기업·단체 프로그램</a><a href="/host/">진행자·공간 지원</a><a href="/about/">오늘마음 소개</a></div>
+<div><h4>도움말</h4><a href="/contact/">문의하기</a><a href="/help/">도움이 필요할 때</a><a href="/terms/">이용약관</a><a href="/privacy/"><b>개인정보처리방침</b></a></div>
+</div>
+<div class="biz">운영 주식회사 블랭크 · 문의 spaceblank0100@gmail.com<br>© 오늘마음. 오늘마음의 클래스와 콘텐츠는 의료 행위가 아니며 질병의 진단·치료를 대신하지 않습니다.</div>
+</div></footer>
+<nav class="tabbar" aria-label="하단 메뉴"><a href="/"><span>🏠</span>홈</a><a href="/classes/"><span>🎐</span>클래스</a><a href="/rest/"><span>🌤️</span>쉼</a><a href="/community/"><span>💬</span>커뮤니티</a><a href="/my/"><span>🌱</span>마이</a></nav>
+<script src="/assets/js/core.js?v=20261211a"></script>
+<script src="/assets/js/auth.js?v=20261211a"></script>
+</body>
+</html>
