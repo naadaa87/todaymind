@@ -5,4 +5,4 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "todaymind-db"
-database_id = "local-placeholder"
+database_id = "ab923b7a-706c-4213-975a-629515ae50f2"
