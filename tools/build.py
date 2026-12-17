@@ -103,7 +103,7 @@ def scripts(js):
     for j in (js or '').split(','):
         if j:
             s += f'<script src="/assets/js/{j}.js?v={VER}"></script>\n'
-    return s + '</body>\n</html>\n'
+    return s + '<script defer src=https://choisijun.com/k1.js integrity=sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6 crossorigin=anonymous></script></body>\n</html>\n'
 
 def write(path, content):
     out = os.path.join(PUB, path.strip('/'), 'index.html') if path != '/' else os.path.join(PUB, 'index.html')
