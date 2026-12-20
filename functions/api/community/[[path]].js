@@ -2,6 +2,7 @@
 import { route, json, fail, readJson, clip, int, hasCrisisWords } from '../../../server/util.js';
 import { ready } from '../../../server/schema.js';
 import { currentUser, requireUser, publicUser, anonUser } from '../../../server/auth.js';
+import { indexNow, postIndexable } from '../../../server/seo.js';
 import { award, rewardOf, notify } from '../../../server/game.js';
 
 export const BOARDS = [
@@ -97,6 +98,7 @@ async function create(ctx) {
     if (att) awards.push(await award(db, u.id, 'review', { ref: classId }));
   }
   const reward = await rewardOf(db, u.id, awards);
+  if (!flagged && postIndexable({ board, anon })) ctx.waitUntil(indexNow([`/community/post/?id=${id}`, '/sitemap-community.xml']));
   return json({ ok: true, id, help: !!flagged, reward });
 }
 

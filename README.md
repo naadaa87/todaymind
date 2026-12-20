@@ -60,3 +60,15 @@ wrangler.toml    Cloudflare 설정 (D1 연결)
 `tools/pages` 를 고친 뒤에는 `python3 tools/build.py` 로 HTML을 다시 만들어 함께 올려 주세요. GitHub에 올리면 Cloudflare가 자동으로 다시 배포합니다.
 
 로컬에서 확인할 때는 `.dev.vars` 파일에 `ADMIN_PASSWORD=원하는값` 을 적고 `npx wrangler pages dev` 를 실행합니다.
+
+## 검색 노출 (SEO·GEO·AEO)
+- 대표 주소: https://todaymind.life — `todaymind.pages.dev`, `www` 주소는 대표 주소가 연결되면 자동으로 301 이동 (`functions/_middleware.js`)
+- 콘텐츠: 마음 매거진 22편(`tools/content/guide/*.md`), 명상 스크립트 16편(`/meditate/s/{id}/`), 자주 묻는 질문(`tools/content/faq.json`), 사이트 검색(`/search/`)
+- 글 추가: `tools/content/guide/` 에 md 파일을 하나 더 만들고 `python3 tools/og.py && python3 tools/build.py`
+- 구조화 데이터: Organization·WebSite(검색), Article·FAQPage·BreadcrumbList, HowTo(명상), Event(클래스 일정), DiscussionForumPosting(공개 게시판 글)
+- 커뮤니티 글·클래스 상세는 서버에서 제목·설명·본문을 미리 채워서 내보냄 (네이버·다음 수집 대비)
+- 사이트맵: `/sitemap.xml`(정적), `/sitemap-community.xml`(클래스·공개 게시판), RSS: `/rss.xml`, AI 답변용: `/llms.txt`, `/llms-full.txt`
+- robots.txt 는 함수가 만들며 관리자 → 검색 노출에 넣은 다음 웹마스터도구 PIN을 붙임
+- 검색엔진 소유 확인 태그(네이버·구글·빙)는 관리자 → 검색 노출에서 붙여 넣으면 모든 페이지에 들어감
+- IndexNow: 공개 게시판 새 글, 클래스 저장 시 자동 알림. 관리자 → 검색 노출 → '전체 주소 다시 알리기'
+- 쉼터·오늘의 한 줄·명상 일기, 익명 글은 개인 감정이 담길 수 있어 검색에 내보내지 않음(noindex)

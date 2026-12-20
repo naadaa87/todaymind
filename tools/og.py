@@ -132,4 +132,61 @@ for k, t in types.items():
 ic = Image.new('RGBA', (180, 180), (255, 255, 255, 255))
 m = mong(156, 'lilac'); ic.paste(m, (12, 14), m)
 save(ic, 'icon-180.png')
+for sz in (192, 512):
+    ic = Image.new('RGBA', (sz, sz), (255, 255, 255, 255))
+    m = mong(int(sz * 0.86), 'lilac'); ic.paste(m, (int(sz * 0.07), int(sz * 0.08)), m)
+    save(ic, f'icon-{sz}.png')
+
+# 마음 매거진 글·명상 스크립트 공유 이미지
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import content_lib as CL
+os.makedirs(os.path.join(OUT, 'og'), exist_ok=True)
+
+def wrap(d, text, font, width):
+    lines, cur = [], ''
+    for word in text.split(' '):
+        t = (cur + ' ' + word).strip()
+        if d.textlength(t, font=font) <= width:
+            cur = t
+        else:
+            if cur: lines.append(cur)
+            cur = word
+    if cur: lines.append(cur)
+    return lines
+
+CAT_COLOR = {'명상 기초': 'lilac', '호흡': 'sky', '잠과 휴식': 'lilac', '불안과 스트레스': 'mint', '일상의 쉼': 'sun', '나 돌보기': 'peach', '관계': 'rose', '클래스와 체험': 'sage', '기업과 팀': 'sky'}
+for a in CL.load_articles():
+    col = CAT_COLOR.get(a['category'], 'lilac')
+    tint = TINT.get(col, (236, 231, 255))
+    im, d = base((255, 255, 255), [(1080, 90, 260, tint), (760, 660, 230, tint), (60, 640, 160, (236, 231, 255))])
+    m = mong(250, col if col in MONG else 'lilac'); im.paste(m, (900, 300), m)
+    d = ImageDraw.Draw(im)
+    d.text((70, 170), '마음 매거진 · ' + a['category'], font=F(B, 28), fill=BRAND)
+    font = F(B, 62)
+    lines = wrap(d, a['title'], font, 800)
+    if len(lines) > 3:
+        font = F(B, 52); lines = wrap(d, a['title'], font, 820)[:3]
+    y = 225
+    for ln in lines:
+        d.text((70, y), ln, font=font, fill=INK); y += int(font.size * 1.3)
+    d.text((70, 560), 'todaymind.life', font=F(R, 26), fill=MUTED)
+    save(im, f"og/a-{a['slug']}.png")
+
+meds = json.load(open(os.path.join(ROOT, 'public', 'assets', 'data', 'meditations.json'), encoding='utf-8'))['items']
+for md in meds:
+    col = md['color'] if md['color'] in MONG else 'lilac'
+    tint = TINT.get(col, (236, 231, 255))
+    im, d = base((255, 255, 255), [(1050, 100, 260, tint), (700, 650, 230, tint), (80, 620, 170, (236, 231, 255))])
+    e = emoji(md['emoji'], 150); im.paste(e, (960, 120), e)
+    m = mong(220, col, 'calm'); im.paste(m, (880, 330), m)
+    d = ImageDraw.Draw(im)
+    d.text((70, 175), f"{md['min']}분 가이드 명상 · " + ' · '.join(md['themes']), font=F(B, 28), fill=BRAND)
+    font = F(B, 66); y = 230
+    for ln in wrap(d, md['title'], font, 780)[:2]:
+        d.text((70, y), ln, font=font, fill=INK); y += 86
+    for ln in wrap(d, md['desc'], F(R, 30), 760)[:2]:
+        d.text((70, y + 20), ln, font=F(R, 30), fill=MUTED); y += 42
+    d.text((70, 560), '무료 · 자막과 음성 안내 · todaymind.life', font=F(R, 26), fill=MUTED)
+    save(im, f"og/m-{md['id']}.png")
 print('og images done')

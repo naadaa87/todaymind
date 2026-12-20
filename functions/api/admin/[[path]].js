@@ -3,6 +3,7 @@ import { route, json, fail, readJson, clip, int, kst, addDays, validDay, daysBet
 import { ready, getSetting, setSetting, fillRecurring } from '../../../server/schema.js';
 import { requireAdmin, adminOf, checkAdminPassword, ADMIN_COOKIE, publicUser, oauthConfig } from '../../../server/auth.js';
 import { award, notify, checkBadges, LEVELS, BADGES, RULES, levelOf } from '../../../server/game.js';
+import { SITE, indexNow, seoSettings, clearSeoCache, apexLive, INDEXNOW_KEY } from '../../../server/seo.js';
 
 const DB = (ctx) => ctx.env.DB;
 async function all(db, sql, ...b) { return (await db.prepare(sql).bind(...b).all()).results; }
@@ -431,11 +432,13 @@ async function classSave(ctx, { id }) {
     const keys = Object.keys(v);
     const r = await db.prepare(`INSERT INTO classes (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`).bind(...keys.map((k) => v[k])).run();
     if (v.recur) await fillRecurring(db, true);
+    ctx.waitUntil(indexNow([`/classes/view/?id=${r.meta.last_row_id}`, '/classes/']));
     return json({ ok: true, id: r.meta.last_row_id });
   }
   const keys = Object.keys(v);
   if (keys.length) await db.prepare(`UPDATE classes SET ${keys.map((k) => k + ' = ?').join(', ')} WHERE id = ?`).bind(...keys.map((k) => v[k]), int(id)).run();
   if (v.recur !== undefined) await fillRecurring(db, true);
+  ctx.waitUntil(indexNow([`/classes/view/?id=${int(id)}`, '/classes/']));
   return json({ ok: true, id: int(id) });
 }
 async function sessionAdd(ctx, { id }) {
@@ -695,6 +698,45 @@ async function settingsRetention(ctx) {
   return json({ ok: true, deleted: r.meta.changes || 0 });
 }
 
+// ───────── 검색 노출 ─────────
+async function seoGet(ctx) {
+  const s = await seoSettings(ctx.env, true);
+  const host = new URL(ctx.request.url).hostname;
+  return json({ ok: true, settings: { google: s.google || '', naver: s.naver || '', bing: s.bing || '', daum: s.daum || '', yandex: s.yandex || '' }, site: SITE, live: await apexLive(), host, lastPing: s.lastPing || null, indexNowKey: INDEXNOW_KEY });
+}
+// 확인 코드는 meta 태그 전체를 붙여 넣어도 content 값만 골라 저장한다
+const metaVal = (v) => { const t = clip(String(v || ''), 400) || ''; const m = t.match(/content=["']([^"']+)["']/i); return (m ? m[1] : t).replace(/[^A-Za-z0-9_\-:.=+/]/g, '').slice(0, 120); };
+async function seoSave(ctx) {
+  await requireAdmin(ctx, ['admin']);
+  const db = DB(ctx);
+  const b = await readJson(ctx.request);
+  const cur = (await getSetting(db, 'seo', {})) || {};
+  for (const k of ['google', 'naver', 'bing', 'yandex']) if (b[k] != null) cur[k] = metaVal(b[k]);
+  if (b.daum != null) { const t = String(b.daum).replace(/#?DaumWebMasterTool:/i, ''); cur.daum = (t.match(/[A-Za-z0-9:_\-+/=]+/) || [''])[0].slice(0, 160); }
+  await setSetting(db, 'seo', cur);
+  clearSeoCache();
+  return json({ ok: true });
+}
+async function seoPing(ctx) {
+  await requireAdmin(ctx, ['admin', 'staff']);
+  const db = DB(ctx);
+  const origin = new URL(ctx.request.url).origin;
+  let urls = [];
+  try {
+    const sm = await (await ctx.env.ASSETS.fetch(new Request(origin + '/sitemap.xml'))).text();
+    urls = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  } catch { urls = []; }
+  const posts = (await db.prepare("SELECT id FROM posts WHERE status = 'visible' AND anon = 0 AND board IN ('notice','tip','review','meet','qna') ORDER BY id DESC LIMIT 500").all()).results;
+  const classes = (await db.prepare("SELECT id FROM classes WHERE status IN ('open','soon')").all()).results;
+  urls.push(...classes.map((c) => `${SITE}/classes/view/?id=${c.id}`), ...posts.map((p) => `${SITE}/community/post/?id=${p.id}`));
+  const r = await indexNow(urls);
+  const cur = (await getSetting(db, 'seo', {})) || {};
+  cur.lastPing = { at: Date.now(), count: r.count, ok: !!r.ok, status: r.status || null, skipped: !!r.skipped };
+  await setSetting(db, 'seo', cur);
+  clearSeoCache();
+  return json({ ok: true, result: r });
+}
+
 // ───────── 명상·전시관 ─────────
 async function loungeKpi(ctx) {
   const db = DB(ctx), R = range(ctx);
@@ -812,4 +854,7 @@ export const onRequest = (ctx) => route(ctx, [
   ['GET', 'settings', guard(settingsGet)],
   ['POST', 'settings/oauth', guard(settingsOauth, ['admin'])],
   ['POST', 'settings/retention', guard(settingsRetention, ['admin'])],
+  ['GET', 'seo', guard(seoGet)],
+  ['POST', 'seo', guard(seoSave, ['admin'])],
+  ['POST', 'seo/ping', guard(seoPing, ['admin', 'staff'])],
 ]);

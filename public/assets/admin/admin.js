@@ -4,7 +4,7 @@
   var $ = TM.$, $$ = TM.$$, esc = TM.esc, num = TM.num;
   var state = { from: null, to: null, role: null };
   var COLORS = ['#7464EE', '#FF7F95', '#4A9BF0', '#3FB58E', '#F0B429', '#B07CE0', '#E5484D', '#8A87A0'];
-  var PAGE_NAME = { '/': '홈', '/classes/': '클래스 목록', '/classes/view/': '클래스 상세', '/rest/': '오늘의 쉼', '/test/': '쉼 유형 테스트', '/challenges/': '챌린지', '/community/': '커뮤니티', '/community/post/': '커뮤니티 글', '/community/write/': '글쓰기', '/ranking/': '랭킹', '/guide/': '등급·뱃지 안내', '/my/': '마이페이지', '/login/': '로그인', '/signup/': '가입', '/signup/complete/': '가입 마무리', '/about/': '소개', '/business/': '기업·단체', '/host/': '진행자·공간 지원', '/contact/': '문의', '/help/': '도움이 필요할 때', '/privacy/': '개인정보처리방침', '/terms/': '이용약관',
+  var PAGE_NAME = { '/': '홈', '/magazine/': '마음 매거진', '/faq/': '자주 묻는 질문', '/search/': '검색', '/meditate/scripts/': '명상 스크립트', '/classes/': '클래스 목록', '/classes/view/': '클래스 상세', '/rest/': '오늘의 쉼', '/test/': '쉼 유형 테스트', '/challenges/': '챌린지', '/community/': '커뮤니티', '/community/post/': '커뮤니티 글', '/community/write/': '글쓰기', '/ranking/': '랭킹', '/guide/': '등급·뱃지 안내', '/my/': '마이페이지', '/login/': '로그인', '/signup/': '가입', '/signup/complete/': '가입 마무리', '/about/': '소개', '/business/': '기업·단체', '/host/': '진행자·공간 지원', '/contact/': '문의', '/help/': '도움이 필요할 때', '/privacy/': '개인정보처리방침', '/terms/': '이용약관',
     '/meditate/': '명상', '/meditate/play/': '명상 듣기', '/lounge/': '마음 전시관', '/lounge/letter/': '편지 쓰기', '/lounge/letter/view/': '편지 열람', '/lounge/wall/': '응원의 벽', '/lounge/capsule/': '마음 캡슐', '/lounge/pair/': '우리 사이 테스트', '/lounge/gallery/': '마음 무늬 갤러리' };
   var CH = { direct: '직접 방문', google: '구글 검색', naver: '네이버', kakao: '카카오', instagram: '인스타그램', social: '기타 SNS', referral: '다른 사이트', search_other: '기타 검색', campaign: '캠페인', paid: '광고', email: '이메일', email_: '이메일' };
   var PROV = { email: '이메일', google: '구글', kakao: '카카오' };
@@ -388,6 +388,47 @@
       return '<div class="toolbar"><button class="btn sm" id="ch-new">+ 새 챌린지</button></div><div class="panel">' + table(['챌린지', '#기간', '#완주 마음씨', '#참여', '#완주', '#완주율', '상태', ''], d.items.map(function (c) { return '<tr><td>' + esc(c.emoji + ' ' + c.title) + '<br><small class="muted">' + esc(c.summary || '') + '</small></td><td class="n">' + c.days + '일</td><td class="n">' + c.points + '</td><td class="n">' + c.joined + '</td><td class="n">' + c.done + '</td><td class="n">' + pct(c.done, c.joined) + '%</td><td>' + pill(c.status, { open: '진행', closed: '종료' }) + '</td><td>' + (c.status === 'open' ? '<button class="btn xs ghost" data-ct="' + c.id + '" data-v="closed">종료</button>' : '<button class="btn xs ghost" data-ct="' + c.id + '" data-v="open">다시 열기</button>') + '</td></tr>'; })) + '</div>';
     });
   };
+  V.seo = function () {
+    return api('seo').then(function (d) {
+      var s = d.settings, admin = state.role === 'admin', site = d.site;
+      setTimeout(function () {
+        $$('[data-copy]').forEach(function (b) { b.onclick = function () { TM.copy(b.dataset.copy, '복사했어요'); }; });
+        var sv = $('#seo-save'); if (sv) sv.onclick = function () {
+          var b = {}; ['google', 'naver', 'bing', 'daum'].forEach(function (k) { b[k] = $('#seo-' + k).value.trim(); });
+          api('seo', { body: b }).then(function () { TM.toast('저장했어요. 1분 안에 사이트에 반영돼요'); render(); }).catch(TM.fail);
+        };
+        $('#seo-ping').onclick = function () {
+          var btn = this; btn.disabled = true; btn.textContent = '보내는 중…';
+          api('seo/ping', { body: {} }).then(function (r) {
+            var x = r.result || {};
+            TM.toast(x.skipped ? '대표 도메인이 아직 연결되지 않아 보내지 않았어요' : x.ok ? '주소 ' + num(x.count) + '개를 검색엔진에 알렸어요' : '보내지 못했어요 (응답 ' + (x.status || '오류') + ')');
+            render();
+          }).catch(TM.fail);
+        };
+      });
+      var row = function (url) { return '<code class="k">' + esc(url) + '</code> <button class="btn xs ghost" data-copy="' + esc(url) + '">복사</button>'; };
+      var field = function (id, label, help, val) { return '<div class="field"><label>' + label + '</label><input class="inp" id="seo-' + id + '" value="' + esc(val) + '" placeholder="' + esc(help) + '"' + (admin ? '' : ' disabled') + '></div>'; };
+      var lp = d.lastPing;
+      return panel('대표 주소 ' + (d.live ? '<span class="st-pill st-active">연결됨</span>' : '<span class="st-pill st-closed">연결 전</span>'),
+          '<p style="color:var(--ink2);font-size:14px;line-height:1.8">대표 주소는 ' + row(site) + ' 예요. ' + (d.live ? 'todaymind.pages.dev와 www 주소로 들어오면 대표 주소로 자동으로 옮겨 가요.' : 'Cloudflare Pages의 사용자 지정 도메인에 todaymind.life를 연결하면, 연결이 확인되는 대로 옛 주소에서 자동으로 옮겨 가요.') + '</p>') +
+        panel('검색엔진 소유 확인',
+          '<p style="color:var(--ink2);font-size:14px;line-height:1.8">각 검색엔진의 웹마스터 도구에서 <b>HTML 태그(메타 태그)</b> 방식을 고르고, 나온 태그를 통째로 붙여 넣어도 돼요. 저장하면 모든 페이지 머리말에 들어가요.</p>' +
+          '<div class="row2">' + field('naver', '네이버 서치어드바이저', '<meta name="naver-site-verification" content="…"> 붙여 넣기', s.naver) + field('google', '구글 서치 콘솔', '<meta name="google-site-verification" content="…">', s.google) + '</div>' +
+          '<div class="row2">' + field('bing', '빙 웹마스터 도구', '<meta name="msvalidate.01" content="…">', s.bing) + field('daum', '다음 웹마스터도구 PIN', '#DaumWebMasterTool:… 전체를 붙여 넣기', s.daum) + '</div>' +
+          (admin ? '<button class="btn sm" id="seo-save">저장</button>' : '<p class="muted">관리자만 바꿀 수 있어요.</p>')) +
+        panel('제출할 주소',
+          '<table class="tbl"><tbody>' +
+          '<tr><td>사이트맵 (페이지·글·명상)</td><td>' + row(site + '/sitemap.xml') + '</td></tr>' +
+          '<tr><td>사이트맵 (클래스·커뮤니티)</td><td>' + row(site + '/sitemap-community.xml') + '</td></tr>' +
+          '<tr><td>RSS (마음 매거진)</td><td>' + row(site + '/rss.xml') + '</td></tr>' +
+          '<tr><td>robots.txt</td><td>' + row(site + '/robots.txt') + '</td></tr>' +
+          '<tr><td>AI 답변용 안내 (llms.txt)</td><td>' + row(site + '/llms.txt') + '</td></tr></tbody></table>' +
+          '<p class="sub" style="margin-top:10px">네이버 서치어드바이저: [요청 → 사이트맵 제출]에 사이트맵 두 개, [요청 → RSS 제출]에 RSS 주소를 넣어 주세요.</p>') +
+        panel('새 글 알리기 (IndexNow)',
+          '<p style="color:var(--ink2);font-size:14px;line-height:1.8">클래스를 저장하거나 공개 게시판에 글이 올라오면 빙·네이버 등 IndexNow 참여 검색엔진에 자동으로 알려요. 아래 버튼은 사이트 전체 주소를 한 번에 다시 알려요. 콘텐츠를 크게 바꾼 날 한 번 누르면 충분해요.</p>' +
+          '<div class="toolbar"><button class="btn sm" id="seo-ping">전체 주소 다시 알리기</button>' + (lp ? '<span class="sub">마지막: ' + new Date(lp.at).toLocaleString('ko-KR') + ' · ' + (lp.skipped ? '도메인 연결 전이라 건너뜀' : (lp.ok ? '성공' : '실패') + ' · ' + num(lp.count) + '개') + '</span>' : '') + '</div>');
+    });
+  };
   V.oauth = function () {
     return api('settings').then(function (s) {
       var g = s.oauth.google, k = s.oauth.kakao, admin = state.role === 'admin';
@@ -465,10 +506,10 @@
     ['', [['dashboard', '📊', '대시보드']]],
     ['KPI', [['goals', '🎯', '목표 달성'], ['traffic', '👥', '방문 분석'], ['pages', '📄', '페이지 조회'], ['sources', '🧭', '유입 경로'], ['members-kpi', '🌱', '회원 지표'], ['bookings-kpi', '🎟️', '예약 지표'], ['engagement', '🌤️', '참여·쉼 도구'], ['lounge-kpi', '🧘', '명상·전시관 지표'], ['community-kpi', '💬', '커뮤니티 지표'], ['glossary', '📘', 'KPI 사전']]],
     ['운영', [['bookings', '🗓️', '예약 관리'], ['classes', '🎐', '클래스 관리'], ['members', '🧑‍🤝‍🧑', '회원 관리'], ['posts', '📝', '게시판 관리'], ['lounge', '🖼️', '전시관 관리'], ['reports', '🚩', '신고·확인 필요'], ['forms', '📮', '문의·신청'], ['challenges', '🏁', '챌린지']]],
-    ['설정', [['oauth', '🔑', '로그인 연동'], ['data', '⚙️', '데이터·내 방문 제외']]],
+    ['설정', [['seo', '🔎', '검색 노출'], ['oauth', '🔑', '로그인 연동'], ['data', '⚙️', '데이터·내 방문 제외']]],
   ];
   var TITLES = {}; MENU.forEach(function (g) { g[1].forEach(function (m) { TITLES[m[0]] = m[2]; }); });
-  var NO_RANGE = { goals: 1, glossary: 1, bookings: 1, classes: 1, members: 1, posts: 1, lounge: 1, reports: 1, forms: 1, challenges: 1, oauth: 1, data: 1 };
+  var NO_RANGE = { goals: 1, glossary: 1, bookings: 1, classes: 1, members: 1, posts: 1, lounge: 1, reports: 1, forms: 1, challenges: 1, oauth: 1, data: 1, seo: 1 };
   function current() { var h = (location.hash || '#dashboard').slice(1); return V[h] ? h : 'dashboard'; }
   function render() {
     var v = current();
