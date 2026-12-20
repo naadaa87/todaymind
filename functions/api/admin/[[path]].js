@@ -702,7 +702,7 @@ async function settingsRetention(ctx) {
 async function seoGet(ctx) {
   const s = await seoSettings(ctx.env, true);
   const host = new URL(ctx.request.url).hostname;
-  return json({ ok: true, settings: { google: s.google || '', naver: s.naver || '', bing: s.bing || '', daum: s.daum || '', yandex: s.yandex || '' }, site: SITE, live: await apexLive(), host, lastPing: s.lastPing || null, indexNowKey: INDEXNOW_KEY });
+  return json({ ok: true, settings: { google: s.google || '', naver: s.naver || '', bing: s.bing || '', daum: s.daum || '', yandex: s.yandex || '', events: !!s.events }, site: SITE, live: await apexLive(), host, lastPing: s.lastPing || null, indexNowKey: INDEXNOW_KEY });
 }
 // 확인 코드는 meta 태그 전체를 붙여 넣어도 content 값만 골라 저장한다
 const metaVal = (v) => { const t = clip(String(v || ''), 400) || ''; const m = t.match(/content=["']([^"']+)["']/i); return (m ? m[1] : t).replace(/[^A-Za-z0-9_\-:.=+/]/g, '').slice(0, 120); };
@@ -712,6 +712,7 @@ async function seoSave(ctx) {
   const b = await readJson(ctx.request);
   const cur = (await getSetting(db, 'seo', {})) || {};
   for (const k of ['google', 'naver', 'bing', 'yandex']) if (b[k] != null) cur[k] = metaVal(b[k]);
+  if (typeof b.events === 'boolean') cur.events = b.events;
   if (b.daum != null) { const t = String(b.daum).replace(/#?DaumWebMasterTool:/i, ''); cur.daum = (t.match(/[A-Za-z0-9:_\-+/=]+/) || [''])[0].slice(0, 160); }
   await setSetting(db, 'seo', cur);
   clearSeoCache();

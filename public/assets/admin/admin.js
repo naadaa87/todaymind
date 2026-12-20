@@ -394,7 +394,7 @@
       setTimeout(function () {
         $$('[data-copy]').forEach(function (b) { b.onclick = function () { TM.copy(b.dataset.copy, '복사했어요'); }; });
         var sv = $('#seo-save'); if (sv) sv.onclick = function () {
-          var b = {}; ['google', 'naver', 'bing', 'daum'].forEach(function (k) { b[k] = $('#seo-' + k).value.trim(); });
+          var b = { events: $('#seo-events').checked }; ['google', 'naver', 'bing', 'daum'].forEach(function (k) { b[k] = $('#seo-' + k).value.trim(); });
           api('seo', { body: b }).then(function () { TM.toast('저장했어요. 1분 안에 사이트에 반영돼요'); render(); }).catch(TM.fail);
         };
         $('#seo-ping').onclick = function () {
@@ -415,6 +415,7 @@
           '<p style="color:var(--ink2);font-size:14px;line-height:1.8">각 검색엔진의 웹마스터 도구에서 <b>HTML 태그(메타 태그)</b> 방식을 고르고, 나온 태그를 통째로 붙여 넣어도 돼요. 저장하면 모든 페이지 머리말에 들어가요.</p>' +
           '<div class="row2">' + field('naver', '네이버 서치어드바이저', '<meta name="naver-site-verification" content="…"> 붙여 넣기', s.naver) + field('google', '구글 서치 콘솔', '<meta name="google-site-verification" content="…">', s.google) + '</div>' +
           '<div class="row2">' + field('bing', '빙 웹마스터 도구', '<meta name="msvalidate.01" content="…">', s.bing) + field('daum', '다음 웹마스터도구 PIN', '#DaumWebMasterTool:… 전체를 붙여 넣기', s.daum) + '</div>' +
+          '<label class="check" style="margin:4px 0 12px"><input type="checkbox" id="seo-events"' + (s.events ? ' checked' : '') + (admin ? '' : ' disabled') + '> 클래스 일정을 구글 검색의 \'이벤트\' 정보로 내보내기 <span class="sub">실제 일정·장소·가격이 확정된 뒤에 켜 주세요</span></label>' +
           (admin ? '<button class="btn sm" id="seo-save">저장</button>' : '<p class="muted">관리자만 바꿀 수 있어요.</p>')) +
         panel('제출할 주소',
           '<table class="tbl"><tbody>' +

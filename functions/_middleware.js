@@ -105,7 +105,8 @@ async function ssrClass(ctx, url, rw) {
 <p class="ssr-note" style="margin-top:14px">📍 ${E(c.area || '')} ${E(c.place || '')} · ⏱ ${c.duration}분 · ${E(price)}${c.leader ? ' · 진행 ' + E(c.leader) : ''}</p></div>
 <div>${when ? `<h2 style="font-size:18px;font-weight:800">다가오는 일정</h2><ul>${when}</ul>` : '<p class="ssr-note">다음 일정을 준비하고 있어요.</p>'}</div>`;
   rw.on('#detail', new SetHtml(html));
-  const ld = [...ss.map((s) => sessionLd(c, s, canonical)), crumbs([['홈', '/'], ['클래스', '/classes/'], [c.title, '/classes/view/?id=' + c.id]])];
+  const events = !!(await seoSettings(ctx.env)).events;
+  const ld = [...(events ? ss.map((s) => sessionLd(c, s, canonical)) : []), crumbs([['홈', '/'], ['클래스', '/classes/'], [c.title, '/classes/view/?id=' + c.id]])];
   const desc = clipText(`${c.area || ''} ${kind} · ${c.summary || ''} ${c.duration}분 · ${price}.`, 150);
   return rewriteMeta(rw, { title: `${c.title} · ${c.area || ''} ${kind} | 오늘마음`, desc, url: canonical, index: c.status !== 'closed', ld });
 }
