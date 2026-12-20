@@ -150,7 +150,7 @@ export async function onRequest(ctx) {
     if (p === '/community/post/' || p === '/community/post') rw = await ssrPost(ctx, url, rw);
     else if (p === '/classes/view/' || p === '/classes/view') rw = await ssrClass(ctx, url, rw);
     else if (p === '/classes/' && !url.search) rw = await ssrClassList(ctx, rw);
-  } catch { /* 미리 채우기에 실패해도 화면은 스크립트가 그린다 */ }
+  } catch (e) { console.log("ssr_fail", String(e && e.stack || e)); /* 미리 채우기에 실패해도 화면은 스크립트가 그린다 */ }
 
   const out = rw.transform(res);
   if (preview) { const r = new Response(out.body, out); r.headers.set('X-Robots-Tag', 'noindex'); return r; }
