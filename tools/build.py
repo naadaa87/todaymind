@@ -103,7 +103,8 @@ def head(title, desc, path, index, og_image=None, og_title=None, jsonld='', og_t
 <meta property="og:title" content="{html.escape(og_title or title)}"><meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{url}"><meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(og_title or title)}"><meta name="twitter:description" content="{html.escape(desc)}"><meta name="twitter:image" content="{img}">
-{extra}<meta name="theme-color" content="#ffffff">
+{extra}<meta name="naver-site-verification" content="4b56f7b1d3525c15b536c7090d838809e794d980">
+<meta name="theme-color" content="#ffffff">
 <meta name="application-name" content="오늘마음"><meta name="apple-mobile-web-app-title" content="오늘마음">
 <script>window.TM_VER='{VER}'</script>
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
